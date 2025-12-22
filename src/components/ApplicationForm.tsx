@@ -196,9 +196,14 @@ export default function ApplicationForm() {
     }
   };
 
+  const containerClassName =
+    step === 0
+      ? "w-full bg-transparent font-sans"
+      : "mx-auto h-auto w-full max-w-md bg-transparent p-8 font-sans";
+
   return (
     <motion.section
-      className="mx-auto h-auto w-full max-w-md rounded-[32px] border border-white/30 bg-white/20 p-8 shadow-[0_30px_90px_rgba(100,118,255,0.2)] backdrop-blur-md"
+      className={containerClassName}
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
@@ -208,66 +213,73 @@ export default function ApplicationForm() {
         {step > 0 && step < 5 && <span>{`Paso ${step} de 4`}</span>}
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-8">
+      <form
+        onSubmit={handleSubmit}
+        className={step === 0 ? "min-h-screen" : "mt-8"}
+      >
         <AnimatePresence mode="wait">
           {step === 0 && (
             <motion.div
-              key="step-0"
-              variants={stepVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              transition={{ duration: 0.35 }}
-              className="flex flex-col items-center gap-6 text-center"
+              key="step0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="min-h-screen w-full flex flex-col justify-between p-4 md:p-8 text-white relative overflow-hidden"
+              style={{
+                background:
+                  "linear-gradient(to bottom, #6476FF 0%, #CA76FF 50%, #E7C7FF 100%)",
+              }}
             >
-              <div>
-                <h2 className="font-[var(--font-serif)] text-3xl font-semibold text-white md:text-4xl">
-                  PIDE UN DESEO
-                </h2>
-                <p className="mt-3 text-sm text-white/80">
-                  Los suenos se hacen realidad, hagamos un jardin en tu piel.
+              <div className="w-full text-center pt-4 z-10">
+                <p className="font-sans text-sm md:text-base tracking-widest opacity-90 uppercase">
+                  Los sueños se hacen realidad, hagamos un jardín en tu piel.
                 </p>
               </div>
-              <motion.button
-                type="button"
-                onClick={handleStartMagic}
-                disabled={isAnimatingOut}
-                className="flex items-center justify-center rounded-full border border-white/40 bg-white/20 p-6 text-white shadow-[0_0_30px_rgba(231,199,255,0.7)]"
-                animate={
-                  isAnimatingOut
-                    ? {
-                        scale: 0.5,
-                        opacity: 0,
-                        boxShadow: "0 0 0 rgba(231,199,255,0)",
-                      }
-                    : {
-                        scale: [1, 1.05, 1],
-                        opacity: 1,
-                        boxShadow: [
-                          "0 0 20px rgba(231,199,255,0.4)",
-                          "0 0 40px rgba(202,118,255,0.7)",
-                          "0 0 20px rgba(231,199,255,0.4)",
-                        ],
-                      }
-                }
-                transition={
-                  isAnimatingOut
-                    ? { duration: 0.6, ease: "easeInOut" }
-                    : { duration: 2.2, repeat: Infinity, ease: "easeInOut" }
-                }
-              >
-                <motion.img
-                  src="/logos-07.svg"
-                  alt="Logo"
-                  className="h-24 w-24"
-                  animate={
-                    isAnimatingOut
-                      ? { rotate: 720, scale: [1, 1.5, 0], opacity: [1, 1, 0] }
-                      : { rotate: 0, scale: 1, opacity: 1 }
-                  }
-                  transition={{ duration: 0.6, ease: "easeInOut" }}
-                />
-              </motion.button>
+
+              <div className="flex-grow flex flex-col items-center justify-center z-10">
+                <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl leading-none text-center flex flex-col items-center drop-shadow-sm my-4">
+                  <span>PIDE</span>
+                  <span>UN</span>
+                  <span>DESEO</span>
+                </h1>
+
+                <motion.button
+                  onClick={handleStartMagic}
+                  disabled={isAnimatingOut}
+                  className="mt-6 relative outline-none cursor-pointer"
+                  whileHover={!isAnimatingOut ? { scale: 1.1, rotate: 15 } : {}}
+                  whileTap={!isAnimatingOut ? { scale: 0.9 } : {}}
+                >
+                  <motion.img
+                    src="/logos-07.svg"
+                    alt="Pedir Deseo"
+                    className="w-20 h-20 md:w-28 md:h-28 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]"
+                    animate={
+                      isAnimatingOut
+                        ? { rotate: 720, scale: 0, opacity: 0 }
+                        : { rotate: 0, scale: 1, opacity: 1 }
+                    }
+                    transition={{ duration: 0.8, ease: "easeInOut" }}
+                  />
+                </motion.button>
+              </div>
+
+              <div className="w-full flex flex-col md:flex-row justify-between items-end gap-4 text-xs md:text-sm font-sans opacity-90 pb-2 z-10">
+                <div className="max-w-xs text-left">
+                  <p className="leading-relaxed">
+                    Sigue tu propio camino del arte en tu cuerpo, hagamos juntos
+                    marcas llenas de simbolismo que hagan de tu piel un lienzo
+                    único y especial.
+                  </p>
+                </div>
+
+                <div className="text-right leading-relaxed tracking-wide">
+                  <p>Lidia Ipsum</p>
+                  <p>Artista</p>
+                  <p>Mágico Botánico</p>
+                  <p>Mexicali B.C.</p>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -542,7 +554,7 @@ export default function ApplicationForm() {
                 </span>
               </div>
               <div className="rounded-3xl bg-[#E7C7FF] p-8 text-center text-slate-900 shadow-md">
-                <h3 className="font-[var(--font-serif)] text-2xl">
+                <h3 className="font-serif text-2xl">
                   Tu proyecto ha sido enviado!
                 </h3>
                 <p className="mt-3 text-sm">
@@ -596,7 +608,7 @@ export default function ApplicationForm() {
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(135deg,#6476FF_0%,#CA76FF_100%)] px-6 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-70"
+              className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(135deg,#6476FF_0%,#CA76FF_100%)] px-6 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-70 font-serif"
             >
               <Send className="h-4 w-4" />
               Enviar
