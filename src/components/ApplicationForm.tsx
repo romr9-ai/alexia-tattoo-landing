@@ -224,11 +224,7 @@ export default function ApplicationForm() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="min-h-screen w-full flex flex-col justify-between p-4 md:p-8 text-white relative overflow-hidden"
-              style={{
-                background:
-                  "linear-gradient(to bottom, #6476FF 0%, #CA76FF 50%, #E7C7FF 100%)",
-              }}
+              className="min-h-screen w-full flex flex-col justify-between p-4 md:p-8 text-white relative overflow-hidden bg-transparent"
             >
               <div className="w-full text-center pt-4 z-10">
                 <p className="font-serif text-sm md:text-base tracking-widest opacity-90 uppercase">
