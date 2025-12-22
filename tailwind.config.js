@@ -7,8 +7,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        serif: ["Italiana", "serif"],
-        sans: ["Montserrat", "sans-serif"],
+        serif: ["Amoria", "serif"],
+        sans: ["Avenir", "sans-serif"],
       },
     },
   },

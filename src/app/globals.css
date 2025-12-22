@@ -1,8 +1,22 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Amoria";
+  src: url("/fonts/Amoria.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Avenir";
+  src: url("/fonts/Avenir.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+}
+
 @theme inline {
-  --font-sans: "Montserrat", sans-serif;
-  --font-serif: "Italiana", serif;
+  --font-sans: "Avenir", sans-serif;
+  --font-serif: "Amoria", serif;
 }
 
 html,
@@ -15,5 +29,5 @@ body {
   margin: 0;
   background: linear-gradient(180deg, #6476ff 0%, #ca76ff 50%, #e7c7ff 100%);
   color: #ffffff;
-  font-family: "Montserrat", sans-serif;
+  font-family: "Avenir", sans-serif;
 }

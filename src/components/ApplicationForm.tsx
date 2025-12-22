@@ -231,7 +231,7 @@ export default function ApplicationForm() {
               }}
             >
               <div className="w-full text-center pt-4 z-10">
-                <p className="font-sans text-sm md:text-base tracking-widest opacity-90 uppercase">
+                <p className="font-serif text-sm md:text-base tracking-widest opacity-90 uppercase">
                   Los sueños se hacen realidad, hagamos un jardín en tu piel.
                 </p>
               </div>
@@ -264,7 +264,7 @@ export default function ApplicationForm() {
                 </motion.button>
               </div>
 
-              <div className="w-full flex flex-col md:flex-row justify-between items-end gap-4 text-xs md:text-sm font-sans opacity-90 pb-2 z-10">
+              <div className="w-full flex flex-col md:flex-row justify-between items-end gap-4 text-xs md:text-sm font-serif opacity-90 pb-2 z-10">
                 <div className="max-w-xs text-left">
                   <p className="leading-relaxed">
                     Sigue tu propio camino del arte en tu cuerpo, hagamos juntos
