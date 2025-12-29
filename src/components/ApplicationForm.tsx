@@ -17,6 +17,7 @@ type FormState = {
   client_name: string;
   email: string;
   instagram_handle: string;
+  phone_country: "US" | "MX";
   phone_number: string;
   tattoo_concept: string;
   body_zone: string;
@@ -30,6 +31,7 @@ const initialState: FormState = {
   client_name: "",
   email: "",
   instagram_handle: "",
+  phone_country: "MX",
   phone_number: "",
   tattoo_concept: "",
   body_zone: "",
@@ -65,11 +67,29 @@ const styleOptions = [
   "Crayon style",
 ];
 
+const bodyZoneOptions = [
+  "Antebrazo",
+  "Brazo",
+  "Espalda",
+  "Pecho",
+  "Pierna",
+];
+
 const packageOptions = [
   "Piezas pequenas 7cm o menos $1000+",
   "Media sesion 10cm a 15cm $1500+",
   "Sesion completa 20cm o mas $3000+",
 ];
+
+const phoneCountryOptions: { value: FormState["phone_country"]; label: string }[] = [
+  { value: "US", label: "USA (+1)" },
+  { value: "MX", label: "MEX (+52)" },
+];
+
+const phonePlaceholders: Record<FormState["phone_country"], string> = {
+  US: "555 123 4567",
+  MX: "55 1234 5678",
+};
 
 export default function ApplicationForm() {
   const [formData, setFormData] = useState<FormState>(initialState);
@@ -260,16 +280,16 @@ export default function ApplicationForm() {
                 </motion.button>
               </div>
 
-              <div className="w-full flex flex-col md:flex-row justify-between items-end gap-4 text-xs md:text-sm font-serif opacity-90 pb-2 z-10">
-                <div className="max-w-xs text-left">
-                  <p className="leading-relaxed">
+              <div className="w-full flex flex-col items-center gap-4 text-xs md:text-sm font-serif opacity-90 pb-2 text-center z-10">
+                <div className="max-w-md">
+                  <p className="leading-relaxed font-sans">
                     Sigue tu propio camino del arte en tu cuerpo, hagamos juntos
                     marcas llenas de simbolismo que hagan de tu piel un lienzo
                     único y especial.
                   </p>
                 </div>
 
-                <div className="text-right leading-relaxed tracking-wide">
+                <div className="leading-relaxed tracking-wide">
                   <p>Lidia Ipsum</p>
                   <p>Artista</p>
                   <p>Mágico Botánico</p>
@@ -335,14 +355,22 @@ export default function ApplicationForm() {
                 <p className="text-sm text-white/85">
                   En que zona te tatuarias?
                 </p>
-                <input
-                  name="body_zone"
-                  value={formData.body_zone}
-                  onChange={handleChange}
-                  required
-                  className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
-                  placeholder="Pecho, Antebrazo..."
-                />
+                <div className="grid gap-3 md:grid-cols-3">
+                  {bodyZoneOptions.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => handleSelect("body_zone", option)}
+                      className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
+                        formData.body_zone === option
+                          ? "border-white/70 bg-white/30 text-white"
+                          : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -497,14 +525,34 @@ export default function ApplicationForm() {
                     className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
                     placeholder="correo@ejemplo.com"
                   />
-                  <input
-                    name="phone_number"
-                    value={formData.phone_number}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
-                    placeholder="+52 555 555 555"
-                  />
+                  <div className="grid gap-3 sm:grid-cols-[140px,1fr]">
+                    <select
+                      name="phone_country"
+                      value={formData.phone_country}
+                      onChange={handleChange}
+                      className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                    >
+                      {phoneCountryOptions.map((option) => (
+                        <option
+                          key={option.value}
+                          value={option.value}
+                          className="text-slate-900"
+                        >
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      name="phone_number"
+                      type="tel"
+                      value={formData.phone_number}
+                      onChange={handleChange}
+                      required
+                      inputMode="tel"
+                      className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                      placeholder={phonePlaceholders[formData.phone_country]}
+                    />
+                  </div>
                 </div>
               </div>
 
