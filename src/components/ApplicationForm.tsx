@@ -248,6 +248,13 @@ export default function ApplicationForm() {
               <div className="w-full text-center pt-4 z-10" />
 
               <div className="flex-grow flex flex-col items-center justify-center z-10">
+                <div className="mb-8 text-center leading-relaxed tracking-wide">
+                  <p>Lidia Ipsum</p>
+                  <p>Artista</p>
+                  <p>Mágico Botánico</p>
+                  <p>Mexicali B.C.</p>
+                </div>
+
                 <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl leading-none text-center flex flex-col items-center drop-shadow-sm my-4">
                   <span>PIDE</span>
                   <span>UN</span>
@@ -284,12 +291,6 @@ export default function ApplicationForm() {
                   </p>
                 </div>
 
-                <div className="leading-relaxed tracking-wide">
-                  <p>Lidia Ipsum</p>
-                  <p>Artista</p>
-                  <p>Mágico Botánico</p>
-                  <p>Mexicali B.C.</p>
-                </div>
               </div>
             </motion.div>
           )}
