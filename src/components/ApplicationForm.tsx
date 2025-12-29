@@ -228,8 +228,7 @@ export default function ApplicationForm() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.35em] text-white/80">
-        <span>Mistico Botanico</span>
+      <div className="flex items-center justify-end text-[11px] uppercase tracking-[0.35em] text-white/80">
         {step > 0 && step < 5 && <span>{`Paso ${step} de 4`}</span>}
       </div>
 
@@ -246,11 +245,7 @@ export default function ApplicationForm() {
               exit={{ opacity: 0 }}
               className="min-h-screen w-full flex flex-col justify-between p-4 md:p-8 text-white relative overflow-hidden bg-transparent"
             >
-              <div className="w-full text-center pt-4 z-10">
-                <p className="font-serif text-sm md:text-base tracking-widest opacity-90 uppercase">
-                  Los sueños se hacen realidad, hagamos un jardín en tu piel.
-                </p>
-              </div>
+              <div className="w-full text-center pt-4 z-10" />
 
               <div className="flex-grow flex flex-col items-center justify-center z-10">
                 <h1 className="font-serif text-5xl md:text-7xl lg:text-8xl leading-none text-center flex flex-col items-center drop-shadow-sm my-4">
