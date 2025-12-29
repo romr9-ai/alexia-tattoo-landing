@@ -271,7 +271,7 @@ export default function ApplicationForm() {
                   <motion.img
                     src="/logos-07.svg"
                     alt="Pedir Deseo"
-                    className="w-20 h-20 md:w-28 md:h-28 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]"
+                    className="w-36 h-36 md:w-52 md:h-52 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]"
                     animate={
                       isAnimatingOut
                         ? { rotate: 720, scale: 0, opacity: 0 }
