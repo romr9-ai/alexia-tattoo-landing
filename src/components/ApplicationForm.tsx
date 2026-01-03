@@ -248,7 +248,7 @@ export default function ApplicationForm() {
               <div className="w-full text-center pt-4 z-10" />
 
               <div className="flex-grow flex flex-col items-center justify-center z-10">
-                <div className="mb-8 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center leading-relaxed tracking-wide">
+                <div className="mb-8 flex flex-nowrap items-center justify-center gap-x-2 whitespace-nowrap text-[10px] sm:text-xs md:text-sm leading-relaxed tracking-wide text-white/70">
                   <span>Lidia Ipsum</span>
                   <span aria-hidden="true" className="opacity-70">
                     •
@@ -282,7 +282,7 @@ export default function ApplicationForm() {
                   transition={
                     !isAnimatingOut
                       ? { duration: 2, ease: "easeInOut", repeat: Infinity }
-                      : { duration: 0.2 }
+                      : { duration: 0.25, ease: "easeOut" }
                   }
                   whileHover={!isAnimatingOut ? { scale: 1.1, rotate: 15 } : {}}
                   whileTap={!isAnimatingOut ? { scale: 0.9 } : {}}
