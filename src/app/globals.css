@@ -1,19 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: "Amoria";
-  src: url("/fonts/Amoria.otf") format("opentype");
-  font-weight: normal;
-  font-style: normal;
-}
-
-@font-face {
-  font-family: "Avenir";
-  src: url("/fonts/Avenir.otf") format("opentype");
-  font-weight: normal;
-  font-style: normal;
-}
-
 @theme inline {
   --font-sans: "Avenir", sans-serif;
   --font-serif: "Amoria", serif;
@@ -24,7 +10,7 @@ body {
   min-height: 100vh;
   background-color: #ca76ff;
   color: #ffffff;
-  font-family: "Avenir", sans-serif;
+  font-family: var(--font-sans), sans-serif;
   overflow-x: hidden;
   position: relative;
 }

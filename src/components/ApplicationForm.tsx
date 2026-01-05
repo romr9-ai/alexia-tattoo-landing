@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CldUploadWidget } from "next-cloudinary";
+import Image from "next/image";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -287,17 +288,23 @@ export default function ApplicationForm() {
                   whileHover={!isAnimatingOut ? { scale: 1.1, rotate: 15 } : {}}
                   whileTap={!isAnimatingOut ? { scale: 0.9 } : {}}
                 >
-                  <motion.img
-                    src="/logos-07.svg"
-                    alt="Pedir Deseo"
-                    className="w-36 h-36 md:w-52 md:h-52 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]"
+                  <motion.div
+                    className="relative w-36 h-36 md:w-52 md:h-52 drop-shadow-[0_0_15px_rgba(255,255,255,0.6)]"
                     animate={
                       isAnimatingOut
                         ? { rotate: 720, scale: 0, opacity: 0 }
                         : { rotate: 0, scale: 1, opacity: 1 }
                     }
                     transition={{ duration: 0.8, ease: "easeInOut" }}
-                  />
+                  >
+                    <Image
+                      src="/logos-07.svg"
+                      alt="Pedir Deseo"
+                      fill
+                      priority
+                      sizes="(min-width: 768px) 13rem, 9rem"
+                    />
+                  </motion.div>
                 </motion.button>
               </div>
 
