@@ -203,6 +203,21 @@ export default function ApplicationForm() {
         throw error;
       }
 
+      fetch("/api/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client_name: formData.client_name,
+          email: formData.email,
+          tattoo_concept: formData.tattoo_concept,
+          body_zone: formData.body_zone,
+          size_category: formData.size_category,
+          tattoo_style: formData.tattoo_style,
+        }),
+      }).catch((fetchError) => {
+        console.error("Error enviando correo:", fetchError);
+      });
+
       setSuccessMessage("Tu proyecto ha sido enviado.");
       resetForm();
       setStep(5);
