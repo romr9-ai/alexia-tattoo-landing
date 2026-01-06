@@ -11,16 +11,16 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
 
-const APP_URL =
+const baseUrl =
   process.env.NODE_ENV === "production"
     ? "https://lidiaipsum.com"
     : "http://localhost:3000";
 
-const STRIPE_REDIRECT_URL = `${APP_URL}/booking`;
-const DEPOSIT_LINK = `${APP_URL}/pay?redirect=${encodeURIComponent(
+const STRIPE_REDIRECT_URL = `${baseUrl}/booking?session_id={CHECKOUT_SESSION_ID}`;
+const DEPOSIT_LINK = `${baseUrl}/pay?redirect=${encodeURIComponent(
   STRIPE_REDIRECT_URL
 )}`;
-const PORTAL_LINK = `${APP_URL}/my-tattoo`;
+const PORTAL_LINK = `${baseUrl}/my-tattoo`;
 
 const renderApprovalEmail = (
   name: string,
