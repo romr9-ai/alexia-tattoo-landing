@@ -11,21 +11,16 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
 
-const resolveBaseUrl = () => {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (siteUrl) {
-    return siteUrl.replace(/\/+$/, "");
-  }
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl) {
-    return `https://${vercelUrl.replace(/\/+$/, "")}`;
-  }
-  return "http://localhost:3000";
-};
+const APP_URL =
+  process.env.NODE_ENV === "production"
+    ? "https://lidiaipsum.com"
+    : "http://localhost:3000";
 
-const baseUrl = resolveBaseUrl();
-const DEPOSIT_LINK = `${baseUrl}/pay`;
-const PORTAL_LINK = `${baseUrl}/my-tattoo`;
+const STRIPE_REDIRECT_URL = `${APP_URL}/booking`;
+const DEPOSIT_LINK = `${APP_URL}/pay?redirect=${encodeURIComponent(
+  STRIPE_REDIRECT_URL
+)}`;
+const PORTAL_LINK = `${APP_URL}/my-tattoo`;
 
 const renderApprovalEmail = (
   name: string,
