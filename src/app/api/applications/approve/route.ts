@@ -9,20 +9,23 @@ type ApprovalPayload = {
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
+const DEPOSIT_LINK = "https://buy.stripe.com/test_anticipo500";
 
 const renderApprovalEmail = (name: string, concept?: string) => `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
     <p style="margin: 0 0 12px;">
       ¡Buenas noticias! Tu idea${concept ? ` (${concept})` : ""} ha sido aprobada.
+      Para asegurar tu espacio en la agenda, es necesario realizar un anticipo de
+      $500 MXN (mas un pequeno cargo por servicio de plataforma). Este anticipo se
+      descontara del precio total de tu tatuaje el dia de la cita.
     </p>
     <p style="margin: 0 0 12px;">
-      En breve te compartire las instrucciones para el deposito. Mientras tanto,
-      puedes apartar tu lugar en el siguiente enlace:
+      Puedes apartar tu lugar en el siguiente enlace:
     </p>
     <p style="margin: 0 0 16px;">
-      <a href="https://pago-placeholder.lidiaipsum.com" style="color: #111827; font-weight: 600;">
-        Link de pago (placeholder)
+      <a href="${DEPOSIT_LINK}" style="color: #111827; font-weight: 600;">
+        Link de pago
       </a>
     </p>
     <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
@@ -70,6 +73,29 @@ export async function POST(request: Request) {
     if (!applicationId) {
       return NextResponse.json(
         { ok: false, error: "applicationId es requerido." },
+        { status: 400 }
+      );
+    }
+
+    const { data: sizeCheck, error: sizeError } = await supabase
+      .from("applications")
+      .select("assigned_size")
+      .eq("id", applicationId)
+      .maybeSingle();
+
+    if (sizeError) {
+      return NextResponse.json(
+        { ok: false, error: sizeError.message },
+        { status: 500 }
+      );
+    }
+
+    if (!sizeCheck?.assigned_size?.trim()) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Debes asignar una medida tecnica antes de aprobar",
+        },
         { status: 400 }
       );
     }
