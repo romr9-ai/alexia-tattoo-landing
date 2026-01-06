@@ -9,9 +9,7 @@ if (!stripeSecretKey || !stripeWebhookSecret) {
   throw new Error("Missing Stripe environment variables.");
 }
 
-const stripe = new Stripe(stripeSecretKey, {
-  apiVersion: "2025-12-15.clove",
-});
+const stripe = new Stripe(stripeSecretKey);
 
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
