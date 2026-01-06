@@ -10,7 +10,22 @@ type ApprovalPayload = {
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
+
+const resolveBaseUrl = () => {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) {
+    return siteUrl.replace(/\/+$/, "");
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return `https://${vercelUrl.replace(/\/+$/, "")}`;
+  }
+  return "http://localhost:3000";
+};
+
+const baseUrl = resolveBaseUrl();
+const DEPOSIT_LINK = `${baseUrl}/pay`;
+const PORTAL_LINK = `${baseUrl}/my-tattoo`;
 
 const renderApprovalEmail = (
   name: string,
@@ -37,7 +52,7 @@ const renderApprovalEmail = (
       </a>
     </p>
     <p style="margin: 0 0 16px;">
-      <a href="http://localhost:3001/my-tattoo" style="color: #111827; font-weight: 600;">
+      <a href="${PORTAL_LINK}" style="color: #111827; font-weight: 600;">
         Portal de seguimiento
       </a>
     </p>

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
@@ -26,15 +27,24 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function MyTattooPage() {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [application, setApplication] = useState<ApplicationRow | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const hasCalendlyParams = useMemo(() => {
+    return Boolean(
+      searchParams.get("event_type_uuid") || searchParams.get("assigned_to")
+    );
+  }, [searchParams]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
+    setSuccessMessage(null);
     setIsLoading(true);
     setApplication(null);
 
@@ -60,6 +70,44 @@ export default function MyTattooPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const confirmAppointment = async () => {
+      if (!hasCalendlyParams || !application) {
+        return;
+      }
+      if (application.appointment_booked) {
+        return;
+      }
+      if (application.status !== "paid") {
+        return;
+      }
+
+      const cleanedEmail = email.trim().toLowerCase();
+      const bookingCode = code.trim().toUpperCase();
+
+      if (!cleanedEmail || !bookingCode) {
+        return;
+      }
+
+      const { error } = await supabase
+        .from("applications")
+        .update({ appointment_booked: true })
+        .eq("email", cleanedEmail)
+        .eq("booking_code", bookingCode);
+
+      if (!error) {
+        setApplication((prev) =>
+          prev ? { ...prev, appointment_booked: true } : prev
+        );
+        setSuccessMessage(
+          "¡Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
+        );
+      }
+    };
+
+    void confirmAppointment();
+  }, [hasCalendlyParams, application, email, code]);
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
@@ -118,6 +166,11 @@ export default function MyTattooPage() {
           {errorMessage && (
             <p className="mt-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-xs text-red-300">
               {errorMessage}
+            </p>
+          )}
+          {successMessage && (
+            <p className="mt-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+              {successMessage}
             </p>
           )}
         </form>
