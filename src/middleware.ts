@@ -1,12 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const requireEnv = (name: "SUPABASE_URL" | "SUPABASE_ANON_KEY") => {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing environment variable: ${name}`);
+  }
+  return value;
+};
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error("Missing Supabase environment variables.");
-}
+const supabaseUrl = requireEnv("SUPABASE_URL");
+const supabaseAnonKey = requireEnv("SUPABASE_ANON_KEY");
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
