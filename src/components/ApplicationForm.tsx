@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CldUploadWidget } from "next-cloudinary";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -98,11 +97,58 @@ export default function ApplicationForm() {
   const [step, setStep] = useState(0);
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET;
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+
+  const handleImageUpload = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = Array.from(event.target.files ?? []);
+    if (!files.length || !cloudName || !uploadPreset) {
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      for (const file of files) {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", uploadPreset);
+
+        const response = await fetch(
+          `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
+
+        if (!response.ok) {
+          continue;
+        }
+
+        const data = (await response.json()) as { secure_url?: string };
+        if (data.secure_url) {
+          setReferenceImages((prevImages) => {
+            if (prevImages.includes(data.secure_url!)) {
+              return prevImages;
+            }
+            if (prevImages.length >= 6) {
+              return prevImages;
+            }
+            return [...prevImages, data.secure_url!];
+          });
+        }
+      }
+    } finally {
+      setIsUploading(false);
+      event.target.value = "";
+    }
+  };
 
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
@@ -208,12 +254,8 @@ export default function ApplicationForm() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            client_name: formData.client_name,
-            email: formData.email,
-            tattoo_concept: formData.tattoo_concept,
-            body_zone: formData.body_zone,
-            size_category: formData.size_category,
-            tattoo_style: formData.tattoo_style,
+            ...formData,
+            reference_images: referenceImages,
           }),
         });
 
@@ -484,32 +526,33 @@ export default function ApplicationForm() {
                   Inspiran el estilo y la composicion.
                 </p>
 
-                <div className="mt-3">
-                  <CldUploadWidget
-                    uploadPreset={uploadPreset}
-                    options={{
-                      cloudName,
-                      multiple: false,
-                      sources: ["local", "camera", "url"],
-                    }}
-                    onSuccess={(result) => {
-                      const info = result.info as { secure_url?: string };
-                      if (info?.secure_url) {
-                        setReferenceImages((prev) => [...prev, info.secure_url!]);
-                      }
-                    }}
-                  >
-                    {({ open }) => (
-                      <button
-                        type="button"
-                        onClick={() => open()}
-                        className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-[#6476FF] shadow-sm transition hover:-translate-y-0.5"
+                <div className="mt-3 space-y-2">
+                  {referenceImages.length >= 6 ? (
+                    <span className="text-xs text-white/70">
+                      Máximo de 6 imágenes alcanzado
+                    </span>
+                  ) : (
+                    <>
+                      <input
+                        id="file-upload"
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleImageUpload}
+                      />
+                      <label
+                        htmlFor="file-upload"
+                        className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-[#6476FF] shadow-sm transition hover:-translate-y-0.5 cursor-pointer"
                       >
                         <ImagePlus className="h-4 w-4" />
-                        Subir imagen
-                      </button>
-                    )}
-                  </CldUploadWidget>
+                        Seleccionar Fotos
+                      </label>
+                    </>
+                  )}
+                  {isUploading && (
+                    <span className="text-xs text-white/70">Subiendo...</span>
+                  )}
                 </div>
 
                 {referenceImages.length > 0 && (
@@ -570,6 +613,13 @@ export default function ApplicationForm() {
                     required
                     className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
                     placeholder="correo@ejemplo.com"
+                  />
+                  <input
+                    name="instagram_handle"
+                    value={formData.instagram_handle}
+                    onChange={handleChange}
+                    className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                    placeholder="Instagram (Opcional)"
                   />
                   <div className="grid gap-3 sm:grid-cols-[140px,1fr]">
                     <select

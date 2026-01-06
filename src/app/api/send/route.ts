@@ -20,12 +20,32 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 const safeValue = (value?: string) => value?.trim() || "No especificado";
 
-const renderClientEmail = (name: string) => `
+const sizeCategoryLabels: Record<string, string> = {
+  small_1000: "Piezas pequeñas",
+  medium_3000: "Media sesión",
+  large_5000: "Sesión completa",
+};
+
+const phoneCountryLabels: Record<string, string> = {
+  MX: "México",
+  US: "Estados Unidos",
+};
+
+const translateSizeCategory = (value?: string) =>
+  value ? sizeCategoryLabels[value] ?? value : undefined;
+
+const translatePhoneCountry = (value?: string) =>
+  value ? phoneCountryLabels[value] ?? value : undefined;
+
+const renderClientEmail = (name: string, concept?: string) => `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
     <p style="margin: 0 0 12px;">
       Gracias por compartir tu idea con Lidia Ipsum. Tu solicitud ha sido recibida y
       estaremos respondiendo en un plazo de 1 a 3 días hábiles.
+    </p>
+    <p style="margin: 0 0 12px;">
+      Hemos recibido tu solicitud para: ${safeValue(concept)}.
     </p>
     <p style="margin: 0;">
       Mientras tanto, si deseas agregar más detalles puedes contestar este correo.
@@ -34,7 +54,14 @@ const renderClientEmail = (name: string) => `
   </div>
 `;
 
-const renderLidiaEmail = (data: FormPayload) => `
+const renderLidiaEmail = (data: FormPayload) => {
+  const phoneCountry = translatePhoneCountry(data.phone_country);
+  const phoneValue = data.phone_number
+    ? `${phoneCountry ? `${phoneCountry} ` : ""}${data.phone_number}`
+    : undefined;
+  const sizeCategory = translateSizeCategory(data.size_category);
+
+  return `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 16px;">Nueva solicitud de tatuaje</h2>
     <table style="width: 100%; border-collapse: collapse;">
@@ -52,11 +79,7 @@ const renderLidiaEmail = (data: FormPayload) => `
       </tr>
       <tr>
         <td style="padding: 6px 0; font-weight: 600;">Teléfono</td>
-        <td style="padding: 6px 0;">${safeValue(
-          data.phone_country && data.phone_number
-            ? `${data.phone_country} ${data.phone_number}`
-            : data.phone_number
-        )}</td>
+        <td style="padding: 6px 0;">${safeValue(phoneValue)}</td>
       </tr>
       <tr>
         <td style="padding: 6px 0; font-weight: 600;">Zona</td>
@@ -64,7 +87,7 @@ const renderLidiaEmail = (data: FormPayload) => `
       </tr>
       <tr>
         <td style="padding: 6px 0; font-weight: 600;">Tamaño</td>
-        <td style="padding: 6px 0;">${safeValue(data.size_category)}</td>
+        <td style="padding: 6px 0;">${safeValue(sizeCategory)}</td>
       </tr>
       <tr>
         <td style="padding: 6px 0; font-weight: 600;">Estilo</td>
@@ -88,7 +111,10 @@ const renderLidiaEmail = (data: FormPayload) => `
           ${
             data.reference_images?.length
               ? data.reference_images
-                  .map((url) => `<div><a href="${url}">${url}</a></div>`)
+                  .map(
+                    (url) =>
+                      `<div style="margin-bottom: 8px;"><img src="${url}" width="200" alt="Referencia" /></div>`
+                  )
                   .join("")
               : "No especificado"
           }
@@ -97,6 +123,7 @@ const renderLidiaEmail = (data: FormPayload) => `
     </table>
   </div>
 `;
+};
 
 export async function POST(request: Request) {
   try {
@@ -122,7 +149,7 @@ export async function POST(request: Request) {
       from: "Lidia Ipsum <hola@lidiaipsum.com>",
       to: clientEmail,
       subject: "Tu solicitud ha sido recibida - Lidia Ipsum",
-      html: renderClientEmail(clientName),
+      html: renderClientEmail(clientName, data.tattoo_concept),
     });
 
     await resend.emails.send({
