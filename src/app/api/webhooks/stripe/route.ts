@@ -2,12 +2,16 @@ import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
 
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+const requireEnv = (name: string) => {
+  const value = process.env[name];
+  if (!value) {
+    throw new Error(`Missing environment variable: ${name}`);
+  }
+  return value;
+};
 
-if (!stripeSecretKey || !stripeWebhookSecret) {
-  throw new Error("Missing Stripe environment variables.");
-}
+const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY");
+const stripeWebhookSecret = requireEnv("STRIPE_WEBHOOK_SECRET");
 
 const stripe = new Stripe(stripeSecretKey);
 
