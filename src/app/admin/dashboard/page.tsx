@@ -1,5 +1,6 @@
 import ApproveButton from "../../../components/ApproveButton";
 import { createSupabaseServerClient } from "../../../lib/supabaseServer";
+import Link from "next/link";
 
 type ApplicationRow = {
   id: string | number;
@@ -7,15 +8,26 @@ type ApplicationRow = {
   tattoo_concept: string | null;
   body_zone: string | null;
   reference_images: string[] | null;
+  status: "pending" | "approved" | "paid" | null;
 };
 
-export default async function AdminDashboardPage() {
+type DashboardProps = {
+  searchParams: Promise<{ view?: string }>;
+};
+
+export default async function AdminDashboardPage(props: DashboardProps) {
+  const params = await props.searchParams;
+  const view = params?.view;
+  const isHistory = view === "history";
+
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const query = supabase
     .from("applications")
-    .select("id, client_name, tattoo_concept, body_zone, reference_images")
-    .eq("status", "pending")
+    .select("id, client_name, tattoo_concept, body_zone, reference_images, status")
     .order("created_at", { ascending: false });
+  const { data, error } = isHistory
+    ? await query.in("status", ["approved", "paid"])
+    : await query.eq("status", "pending");
 
   const applications = (data ?? []) as ApplicationRow[];
 
@@ -29,15 +41,40 @@ export default async function AdminDashboardPage() {
               Panel admin
             </p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight">
-              Solicitudes pendientes
+              {isHistory ? "Historial de solicitudes" : "Solicitudes pendientes"}
             </h1>
             <p className="mt-2 text-sm text-white/70">
-              Revisa cada idea y aprueba cuando estes lista para avanzar.
+              {isHistory
+                ? "Consulta solicitudes aprobadas y pagos registrados."
+                : "Revisa cada idea y aprueba cuando estes lista para avanzar."}
             </p>
           </div>
           <div className="rounded-full border border-white/10 bg-white/5 px-5 py-2 text-xs uppercase tracking-[0.25em] text-white/70">
-            {applications.length} pendientes
+            {applications.length} {isHistory ? "en historial" : "pendientes"}
           </div>
+        </div>
+
+        <div className="mt-8 flex items-center gap-4 text-xs uppercase tracking-[0.3em]">
+          <Link
+            href="/admin/dashboard"
+            className={`rounded-full border border-white/10 px-4 py-2 transition ${
+              isHistory
+                ? "text-white/50 hover:text-white"
+                : "bg-white/10 text-white"
+            }`}
+          >
+            Pendientes
+          </Link>
+          <Link
+            href="/admin/dashboard?view=history"
+            className={`rounded-full border border-white/10 px-4 py-2 transition ${
+              isHistory
+                ? "bg-white/10 text-white"
+                : "text-white/50 hover:text-white"
+            }`}
+          >
+            Historial
+          </Link>
         </div>
 
         {error && (
@@ -48,7 +85,9 @@ export default async function AdminDashboardPage() {
 
         {!error && applications.length === 0 && (
           <div className="mt-10 rounded-3xl border border-white/10 bg-white/5 p-10 text-center text-sm text-white/70">
-            No hay solicitudes pendientes por ahora.
+            {isHistory
+              ? "No hay solicitudes en el historial."
+              : "No hay solicitudes pendientes por ahora."}
           </div>
         )}
 
@@ -112,7 +151,21 @@ export default async function AdminDashboardPage() {
               </div>
 
               <div className="mt-6">
-                <ApproveButton applicationId={application.id} />
+                {isHistory ? (
+                  <span
+                    className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] ${
+                      application.status === "paid"
+                        ? "bg-blue-500/15 text-blue-200"
+                        : "bg-emerald-400/15 text-emerald-200"
+                    }`}
+                  >
+                    {application.status === "paid"
+                      ? "💰 Pagada"
+                      : "✅ Aprobada"}
+                  </span>
+                ) : (
+                  <ApproveButton applicationId={application.id} />
+                )}
               </div>
             </article>
           ))}
