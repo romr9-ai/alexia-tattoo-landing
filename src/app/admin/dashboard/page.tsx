@@ -1,5 +1,7 @@
 import ApproveButton from "../../../components/ApproveButton";
+import AdminSizeSelector from "../../../components/AdminSizeSelector";
 import { createSupabaseServerClient } from "../../../lib/supabaseServer";
+import { updateApplicationSize } from "./actions";
 import Link from "next/link";
 
 type ApplicationRow = {
@@ -8,6 +10,7 @@ type ApplicationRow = {
   tattoo_concept: string | null;
   body_zone: string | null;
   reference_images: string[] | null;
+  assigned_size: "small" | "medium" | "large" | null;
   status: "pending" | "approved" | "paid" | null;
 };
 
@@ -23,7 +26,9 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   const supabase = await createSupabaseServerClient();
   const query = supabase
     .from("applications")
-    .select("id, client_name, tattoo_concept, body_zone, reference_images, status")
+    .select(
+      "id, client_name, tattoo_concept, body_zone, reference_images, assigned_size, status"
+    )
     .order("created_at", { ascending: false });
   const { data, error } = isHistory
     ? await query.in("status", ["approved", "paid"])
@@ -148,6 +153,12 @@ export default async function AdminDashboardPage(props: DashboardProps) {
                     </p>
                   )}
                 </div>
+
+                <AdminSizeSelector
+                  applicationId={application.id}
+                  currentSize={application.assigned_size}
+                  onAssign={updateApplicationSize}
+                />
               </div>
 
               <div className="mt-6">
