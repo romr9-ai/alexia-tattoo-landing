@@ -10,7 +10,7 @@ type ApplicationRow = {
 };
 
 export default async function AdminDashboardPage() {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("applications")
     .select("id, client_name, tattoo_concept, body_zone, reference_images")

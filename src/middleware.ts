@@ -8,8 +8,6 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Missing Supabase environment variables.");
 }
 
-const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -31,8 +29,17 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    const redirectUrl = new URL("/login", request.url);
+  const adminEmailRaw = process.env.ADMIN_EMAIL;
+  const adminEmail = adminEmailRaw?.toLowerCase().trim();
+  const userEmail = user?.email?.toLowerCase().trim();
+
+  console.log(`Usuario intentando entrar: ${userEmail ?? "sin sesion"}`);
+  console.log(`Email esperado: ${adminEmail ?? "no configurado"}`);
+
+  const pathname = request.nextUrl.pathname;
+
+  if (pathname.startsWith("/login") && userEmail) {
+    const redirectUrl = new URL("/admin/dashboard", request.url);
     const redirectResponse = NextResponse.redirect(redirectUrl);
     response.cookies.getAll().forEach((cookie) =>
       redirectResponse.cookies.set(cookie)
@@ -40,18 +47,36 @@ export async function middleware(request: NextRequest) {
     return redirectResponse;
   }
 
-  if (!adminEmail || user.email?.toLowerCase() !== adminEmail) {
-    const redirectUrl = new URL("/", request.url);
-    const redirectResponse = NextResponse.redirect(redirectUrl);
-    response.cookies.getAll().forEach((cookie) =>
-      redirectResponse.cookies.set(cookie)
-    );
-    return redirectResponse;
+  if (pathname.startsWith("/admin")) {
+    if (!user) {
+      const redirectUrl = new URL("/login", request.url);
+      const redirectResponse = NextResponse.redirect(redirectUrl);
+      response.cookies.getAll().forEach((cookie) =>
+        redirectResponse.cookies.set(cookie)
+      );
+      return redirectResponse;
+    }
+
+    if (!adminEmail) {
+      console.warn(
+        "ADMIN_EMAIL no esta configurado; acceso permitido sin verificacion."
+      );
+      return response;
+    }
+
+    if (userEmail !== adminEmail) {
+      const redirectUrl = new URL("/", request.url);
+      const redirectResponse = NextResponse.redirect(redirectUrl);
+      response.cookies.getAll().forEach((cookie) =>
+        redirectResponse.cookies.set(cookie)
+      );
+      return redirectResponse;
+    }
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/login"],
 };
