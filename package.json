@@ -17,6 +17,7 @@
     "next": "16.1.0",
     "next-cloudinary": "^6.17.5",
     "react": "19.2.3",
+    "react-calendly": "^4.4.0",
     "react-dom": "19.2.3",
     "resend": "^6.6.0",
     "tailwind-merge": "^3.4.0"
