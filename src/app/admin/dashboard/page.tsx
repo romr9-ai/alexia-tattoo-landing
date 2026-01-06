@@ -9,6 +9,8 @@ type ApplicationRow = {
   client_name: string | null;
   tattoo_concept: string | null;
   body_zone: string | null;
+  tattoo_style: string | null;
+  chosen_package: string | null;
   reference_images: string[] | null;
   assigned_size: "small" | "medium" | "large" | null;
   status: "pending" | "approved" | "paid" | null;
@@ -27,7 +29,7 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   const query = supabase
     .from("applications")
     .select(
-      "id, client_name, tattoo_concept, body_zone, reference_images, assigned_size, status"
+      "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status"
     )
     .order("created_at", { ascending: false });
   const { data, error } = isHistory
@@ -111,21 +113,41 @@ export default async function AdminDashboardPage(props: DashboardProps) {
                     {application.client_name ?? "Sin nombre"}
                   </p>
                 </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                    Idea
-                  </p>
-                  <p className="mt-2 text-sm text-white/80">
-                    {application.tattoo_concept ?? "Sin descripcion"}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                    Zona
-                  </p>
-                  <p className="mt-2 text-sm text-white/80">
-                    {application.body_zone ?? "Sin zona especificada"}
-                  </p>
+                <div className="space-y-4">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                      Idea
+                    </p>
+                    <p className="mt-2 text-sm text-white/80">
+                      {application.tattoo_concept ?? "Sin descripcion"}
+                    </p>
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                        Zona
+                      </p>
+                      <p className="mt-2 text-sm text-white/80">
+                        {application.body_zone ?? "Sin zona especificada"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                        Estilo
+                      </p>
+                      <p className="mt-2 text-sm text-white/80">
+                        {application.tattoo_style ?? "Sin estilo especificado"}
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                      Paquete/Medida Cliente
+                    </p>
+                    <p className="mt-2 text-sm text-white/80">
+                      {application.chosen_package ?? "Sin paquete indicado"}
+                    </p>
+                  </div>
                 </div>
                 <div>
                   <p className="text-xs uppercase tracking-[0.3em] text-white/50">
