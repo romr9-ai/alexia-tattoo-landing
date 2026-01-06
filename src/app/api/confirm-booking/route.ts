@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 type ConfirmPayload = {
   email?: string;
@@ -25,8 +25,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from("applications")
       .update({ appointment_booked: true })
       .eq("email", email)

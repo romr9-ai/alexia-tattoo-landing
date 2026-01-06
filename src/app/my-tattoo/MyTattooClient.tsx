@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
 const DEPOSIT_LINK = "https://buy.stripe.com/test_anticipo500";
@@ -14,11 +13,6 @@ type ApplicationRow = {
   assigned_size: string | null;
   appointment_booked: boolean | null;
 };
-
-const supabase = createBrowserClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 const statusLabels: Record<string, string> = {
   pending: "Pendiente",
@@ -52,18 +46,27 @@ export default function MyTattooClient() {
       const cleanedEmail = email.trim();
       const bookingCode = code.trim().toUpperCase();
 
-      const { data, error } = await supabase
-        .from("applications")
-        .select("client_name, email, status, assigned_size, appointment_booked")
-        .eq("email", cleanedEmail)
-        .eq("booking_code", bookingCode)
-        .single();
+      const response = await fetch("/api/my-tattoo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
+      });
 
-      if (error) {
-        throw error;
+      if (!response.ok) {
+        throw new Error(await response.text());
       }
 
-      setApplication(data as ApplicationRow);
+      const payload = (await response.json()) as {
+        ok: boolean;
+        data?: ApplicationRow;
+        error?: string;
+      };
+
+      if (!payload.ok || !payload.data) {
+        throw new Error(payload.error || "No se encontro la solicitud.");
+      }
+
+      setApplication(payload.data);
     } catch {
       setErrorMessage("Codigo o correo incorrectos.");
     } finally {
@@ -90,13 +93,13 @@ export default function MyTattooClient() {
         return;
       }
 
-      const { error } = await supabase
-        .from("applications")
-        .update({ appointment_booked: true })
-        .eq("email", cleanedEmail)
-        .eq("booking_code", bookingCode);
+      const response = await fetch("/api/confirm-booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
+      });
 
-      if (!error) {
+      if (response.ok) {
         setApplication((prev) =>
           prev ? { ...prev, appointment_booked: true } : prev
         );
