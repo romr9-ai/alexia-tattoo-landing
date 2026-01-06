@@ -7,13 +7,15 @@ const InlineWidget = dynamic(
   { ssr: false }
 );
 
+type SizeOption = "small" | "medium" | "large";
+
 type CalendlyWidgetProps = {
   name?: string | null;
   email?: string | null;
-  size?: "small" | "medium" | "large" | null;
+  size?: SizeOption | null;
 };
 
-const calendlyLinks: Record<CalendlyWidgetProps["size"], string> = {
+const calendlyLinks: Record<SizeOption, string> = {
   large: "https://calendly.com/lidia-ipsum/sesion-completa-lidia-ipsum",
   medium: "https://calendly.com/lidia-ipsum/media-sesion-lidia-ipsum",
   small: "https://calendly.com/lidia-ipsum/tatuaje-chico-lidia-ipsum",
@@ -31,7 +33,7 @@ const getFirstName = (name?: string | null) => {
 };
 
 export default function CalendlyWidget({ name, email, size }: CalendlyWidgetProps) {
-  const normalizedSize =
+  const normalizedSize: SizeOption =
     size === "large" || size === "medium" || size === "small" ? size : "small";
   const url = calendlyLinks[normalizedSize];
   const firstName = getFirstName(name);
