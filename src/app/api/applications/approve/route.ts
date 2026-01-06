@@ -16,10 +16,7 @@ const baseUrl =
     ? "https://lidiaipsum.com"
     : "http://localhost:3000";
 
-const STRIPE_REDIRECT_URL = `${baseUrl}/booking?session_id={CHECKOUT_SESSION_ID}`;
-const DEPOSIT_LINK = `${baseUrl}/pay?redirect=${encodeURIComponent(
-  STRIPE_REDIRECT_URL
-)}`;
+const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
 const PORTAL_LINK = `${baseUrl}/my-tattoo`;
 
 const renderApprovalEmail = (
