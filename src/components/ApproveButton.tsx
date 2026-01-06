@@ -2,13 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import AdminSizeSelector from "./AdminSizeSelector";
 
 type ApproveButtonProps = {
   applicationId: string | number;
+  currentSize?: "small" | "medium" | "large" | null;
 };
 
-export default function ApproveButton({ applicationId }: ApproveButtonProps) {
+export default function ApproveButton({
+  applicationId,
+  currentSize,
+}: ApproveButtonProps) {
   const router = useRouter();
+  const [selectedSize, setSelectedSize] = useState<
+    "small" | "medium" | "large" | ""
+  >(currentSize ?? "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isApproved, setIsApproved] = useState(false);
@@ -21,7 +29,10 @@ export default function ApproveButton({ applicationId }: ApproveButtonProps) {
       const response = await fetch("/api/applications/approve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ applicationId: String(applicationId) }),
+        body: JSON.stringify({
+          applicationId: String(applicationId),
+          size: selectedSize,
+        }),
       });
 
       if (!response.ok) {
@@ -44,10 +55,15 @@ export default function ApproveButton({ applicationId }: ApproveButtonProps) {
 
   return (
     <div className="space-y-2">
+      <AdminSizeSelector
+        applicationId={applicationId}
+        currentSize={currentSize}
+        onChange={({ size }) => setSelectedSize(size)}
+      />
       <button
         type="button"
         onClick={handleApprove}
-        disabled={isSubmitting || isApproved}
+        disabled={!selectedSize || isSubmitting || isApproved}
         className="w-full rounded-full bg-emerald-400/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isApproved ? "Aprobada" : "Aprobar Solicitud"}

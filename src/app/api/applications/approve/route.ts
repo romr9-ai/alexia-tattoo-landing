@@ -4,14 +4,19 @@ import { createSupabaseServerClient } from "../../../../lib/supabaseServer";
 
 type ApprovalPayload = {
   applicationId?: string;
+  size?: string;
 };
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
-const DEPOSIT_LINK = "https://buy.stripe.com/test_anticipo500";
+const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
 
-const renderApprovalEmail = (name: string, concept?: string) => `
+const renderApprovalEmail = (
+  name: string,
+  concept?: string,
+  bookingCode?: string
+) => `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
     <p style="margin: 0 0 12px;">
@@ -20,12 +25,20 @@ const renderApprovalEmail = (name: string, concept?: string) => `
       $500 MXN (mas un pequeno cargo por servicio de plataforma). Este anticipo se
       descontara del precio total de tu tatuaje el dia de la cita.
     </p>
+    <p style="margin: 0 0 12px; font-weight: 600;">
+      Tu Clave de Reservación: ${bookingCode ?? "Pendiente"}
+    </p>
     <p style="margin: 0 0 12px;">
       Puedes apartar tu lugar en el siguiente enlace:
     </p>
     <p style="margin: 0 0 16px;">
       <a href="${DEPOSIT_LINK}" style="color: #111827; font-weight: 600;">
         Link de pago
+      </a>
+    </p>
+    <p style="margin: 0 0 16px;">
+      <a href="http://localhost:3001/my-tattoo" style="color: #111827; font-weight: 600;">
+        Portal de seguimiento
       </a>
     </p>
     <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
@@ -69,6 +82,7 @@ export async function POST(request: Request) {
 
     const body = (await request.json()) as ApprovalPayload;
     const applicationId = body.applicationId?.trim();
+    const size = body.size?.trim();
 
     if (!applicationId) {
       return NextResponse.json(
@@ -77,20 +91,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { data: sizeCheck, error: sizeError } = await supabase
-      .from("applications")
-      .select("assigned_size")
-      .eq("id", applicationId)
-      .maybeSingle();
-
-    if (sizeError) {
-      return NextResponse.json(
-        { ok: false, error: sizeError.message },
-        { status: 500 }
-      );
-    }
-
-    if (!sizeCheck?.assigned_size?.trim()) {
+    if (!size) {
       return NextResponse.json(
         {
           ok: false,
@@ -100,12 +101,24 @@ export async function POST(request: Request) {
       );
     }
 
+    const { error: sizeError } = await supabase
+      .from("applications")
+      .update({ assigned_size: size })
+      .eq("id", applicationId);
+
+    if (sizeError) {
+      return NextResponse.json(
+        { ok: false, error: sizeError.message },
+        { status: 500 }
+      );
+    }
+
     const { data, error } = await supabase
       .from("applications")
       .update({ status: "approved" })
       .eq("id", applicationId)
       .eq("status", "pending")
-      .select("id, client_name, email, tattoo_concept");
+      .select("id, client_name, email, tattoo_concept, booking_code");
 
     if (error) {
       return NextResponse.json(
@@ -137,7 +150,11 @@ export async function POST(request: Request) {
       from: "Lidia Ipsum <hola@lidiaipsum.com>",
       to: clientEmail,
       subject: "¡Buenas noticias! Tu idea ha sido aprobada - Lidia Ipsum",
-      html: renderApprovalEmail(clientName, updatedRow.tattoo_concept ?? undefined),
+      html: renderApprovalEmail(
+        clientName,
+        updatedRow.tattoo_concept ?? undefined,
+        updatedRow.booking_code ?? undefined
+      ),
     });
 
     return NextResponse.json({ ok: true });

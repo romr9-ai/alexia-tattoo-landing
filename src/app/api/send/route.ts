@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { createClient } from "@supabase/supabase-js";
 
 type FormPayload = {
   client_name?: string;
@@ -17,6 +18,15 @@ type FormPayload = {
 };
 
 const resend = new Resend(process.env.RESEND_API_KEY);
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error("Missing Supabase environment variables.");
+}
+
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 const safeValue = (value?: string) => value?.trim() || "No especificado";
 
@@ -36,6 +46,42 @@ const translateSizeCategory = (value?: string) =>
 
 const translatePhoneCountry = (value?: string) =>
   value ? phoneCountryLabels[value] ?? value : undefined;
+
+const generateBookingCode = () => {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let code = "";
+  for (let i = 0; i < 6; i += 1) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+};
+
+const insertApplication = async (payload: FormPayload) => {
+  const maxAttempts = 5;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const bookingCode = generateBookingCode();
+    const { error } = await supabase.from("applications").insert({
+      ...payload,
+      booking_code: bookingCode,
+    });
+
+    if (!error) {
+      return bookingCode;
+    }
+
+    const isDuplicate =
+      "code" in error && error.code === "23505"
+        ? true
+        : error.message.toLowerCase().includes("duplicate");
+
+    if (!isDuplicate) {
+      throw error;
+    }
+  }
+
+  throw new Error("No se pudo generar un booking_code unico.");
+};
 
 const renderClientEmail = (name: string, concept?: string) => `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
@@ -144,6 +190,8 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    await insertApplication(data);
 
     await resend.emails.send({
       from: "Lidia Ipsum <hola@lidiaipsum.com>",

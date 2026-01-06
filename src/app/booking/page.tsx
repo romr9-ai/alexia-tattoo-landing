@@ -1,24 +1,30 @@
-"use client";
-
-import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { redirect } from "next/navigation";
 import Link from "next/link";
-import { InlineWidget } from "react-calendly";
 import { CheckCircle2 } from "lucide-react";
+import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import CalendlyWidget from "@/components/CalendlyWidget";
 
-export default function BookingPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const sessionId = searchParams.get("session_id");
+type BookingPageProps = {
+  searchParams: Promise<{ session_id?: string }>;
+};
 
-  useEffect(() => {
-    if (!sessionId) {
-      router.push("/");
-    }
-  }, [router, sessionId]);
+export default async function BookingPage(props: BookingPageProps) {
+  const params = await props.searchParams;
+  const sessionId = params?.session_id?.trim();
 
   if (!sessionId) {
-    return null;
+    redirect("/");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("applications")
+    .select("id, status, assigned_size, client_name, email")
+    .eq("session_id", sessionId)
+    .maybeSingle();
+
+  if (!error && data && data.status !== "paid") {
+    await supabase.from("applications").update({ status: "paid" }).eq("id", data.id);
   }
 
   return (
@@ -27,8 +33,8 @@ export default function BookingPage() {
       <div className="relative mx-auto flex min-h-screen w-full max-w-5xl flex-col items-center px-6 py-14">
         <div className="flex max-w-3xl flex-col items-center text-center">
           <CheckCircle2 className="h-16 w-16 text-emerald-400" />
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight">
-            ¡Pago Confirmado!
+          <h1 className="mt-4 font-serif text-3xl tracking-tight">
+            Pago procesado con exito
           </h1>
           <p className="mt-3 text-sm text-white/70">
             Tu anticipo ha sido recibido. Selecciona abajo la fecha para tu
@@ -37,9 +43,16 @@ export default function BookingPage() {
         </div>
 
         <div className="mt-10 w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-2 shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
-          <InlineWidget
-            url="https://calendly.com/lidia-ipsum/cita"
-            styles={{ height: "650px", minHeight: "650px", width: "100%" }}
+          <CalendlyWidget
+            name={data?.client_name}
+            email={data?.email}
+            size={
+              data?.assigned_size === "large" ||
+              data?.assigned_size === "medium" ||
+              data?.assigned_size === "small"
+                ? data.assigned_size
+                : "small"
+            }
           />
         </div>
 

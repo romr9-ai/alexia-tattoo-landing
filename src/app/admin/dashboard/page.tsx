@@ -1,7 +1,5 @@
 import ApproveButton from "../../../components/ApproveButton";
-import AdminSizeSelector from "../../../components/AdminSizeSelector";
 import { createSupabaseServerClient } from "../../../lib/supabaseServer";
-import { updateApplicationSize } from "./actions";
 import Link from "next/link";
 
 type ApplicationRow = {
@@ -176,11 +174,6 @@ export default async function AdminDashboardPage(props: DashboardProps) {
                   )}
                 </div>
 
-                <AdminSizeSelector
-                  applicationId={application.id}
-                  currentSize={application.assigned_size}
-                  onAssign={updateApplicationSize}
-                />
               </div>
 
               <div className="mt-6">
@@ -197,7 +190,10 @@ export default async function AdminDashboardPage(props: DashboardProps) {
                       : "✅ Aprobada"}
                   </span>
                 ) : (
-                  <ApproveButton applicationId={application.id} />
+                  <ApproveButton
+                    applicationId={application.id}
+                    currentSize={application.assigned_size}
+                  />
                 )}
               </div>
             </article>
