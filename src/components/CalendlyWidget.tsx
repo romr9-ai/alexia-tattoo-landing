@@ -36,11 +36,7 @@ export default function CalendlyWidget({ name, email, size }: CalendlyWidgetProp
   const normalizedSize: SizeOption =
     size === "large" || size === "medium" || size === "small" ? size : "small";
   const baseUrl = calendlyLinks[normalizedSize];
-  const embedDomain =
-    typeof window !== "undefined" ? window.location.host : "www.lidiaipsum.com";
   const url = new URL(baseUrl);
-  url.searchParams.set("embed_domain", embedDomain);
-  url.searchParams.set("embed_type", "Inline");
   url.searchParams.set("hide_gdpr_banner", "1");
   const firstName = getFirstName(name);
 
