@@ -15,11 +15,6 @@ const requireEnv = (name: string) => {
   return value;
 };
 
-const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY");
-const stripeDepositPriceId = requireEnv("STRIPE_DEPOSIT_PRICE_ID");
-
-const stripe = new Stripe(stripeSecretKey);
-
 const baseUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
   (process.env.NODE_ENV === "production"
@@ -28,6 +23,10 @@ const baseUrl =
 
 export async function POST(request: Request) {
   try {
+    const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY");
+    const stripeDepositPriceId = requireEnv("STRIPE_DEPOSIT_PRICE_ID");
+    const stripe = new Stripe(stripeSecretKey);
+
     const body = (await request.json()) as CheckoutPayload;
     const email = body.email?.trim().toLowerCase();
     const bookingCode = body.booking_code?.trim().toUpperCase();
