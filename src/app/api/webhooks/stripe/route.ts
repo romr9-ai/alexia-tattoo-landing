@@ -2,6 +2,8 @@ import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
+export const runtime = "nodejs";
+
 const requireEnv = (name: string) => {
   const value = process.env[name];
   if (!value) {
@@ -10,11 +12,6 @@ const requireEnv = (name: string) => {
   return value;
 };
 
-const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY");
-const stripeWebhookSecret = requireEnv("STRIPE_WEBHOOK_SECRET");
-
-const stripe = new Stripe(stripeSecretKey);
-
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
 
@@ -22,7 +19,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "Missing signature." }, { status: 400 });
   }
 
-  const payload = await request.text();
+  const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY").trim();
+  const stripeWebhookSecret = requireEnv("STRIPE_WEBHOOK_SECRET").trim();
+  const stripe = new Stripe(stripeSecretKey);
+
+  const payload = Buffer.from(await request.arrayBuffer());
 
   let event: Stripe.Event;
   try {
@@ -54,6 +55,7 @@ export async function POST(request: Request) {
               typeof session.customer === "string" ? session.customer : undefined,
           })
           .eq("id", clientReferenceId)
+          .in("status", ["pending", "checkout_created"])
           .select("id, application_id");
       }
 
@@ -68,10 +70,22 @@ export async function POST(request: Request) {
               typeof session.customer === "string" ? session.customer : undefined,
           })
           .eq("booking_code", bookingCode)
+          .in("status", ["pending", "checkout_created"])
           .select("id, application_id");
       }
 
-      return { data: null, error: null };
+      return supabaseAdmin
+        .from("reservations")
+        .update({
+          status: "paid",
+          stripe_session_id: sessionId,
+          stripe_payment_intent_id: paymentIntentId,
+          stripe_customer_id:
+            typeof session.customer === "string" ? session.customer : undefined,
+        })
+        .eq("stripe_session_id", sessionId)
+        .in("status", ["pending", "checkout_created"])
+        .select("id, application_id");
     };
 
     const { data, error } = await updateReservation();
