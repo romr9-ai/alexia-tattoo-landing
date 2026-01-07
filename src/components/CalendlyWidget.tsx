@@ -13,7 +13,6 @@ type CalendlyWidgetProps = {
   name?: string | null;
   email?: string | null;
   size?: SizeOption | null;
-  onEventScheduled?: () => void;
 };
 
 const calendlyLinks: Record<SizeOption, string> = {
@@ -33,12 +32,7 @@ const getFirstName = (name?: string | null) => {
   return trimmed.split(" ")[0];
 };
 
-export default function CalendlyWidget({
-  name,
-  email,
-  size,
-  onEventScheduled,
-}: CalendlyWidgetProps) {
+export default function CalendlyWidget({ name, email, size }: CalendlyWidgetProps) {
   const normalizedSize: SizeOption =
     size === "large" || size === "medium" || size === "small" ? size : "small";
   const baseUrl = calendlyLinks[normalizedSize];
@@ -66,7 +60,6 @@ export default function CalendlyWidget({
         backgroundColor: "07060a",
         textColor: "ffffff",
       }}
-      onEventScheduled={onEventScheduled}
     />
   );
 }

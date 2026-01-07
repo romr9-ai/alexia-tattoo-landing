@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
 const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
@@ -21,13 +22,19 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function MyTattooClient() {
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [isConfirming, setIsConfirming] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [application, setApplication] = useState<ApplicationRow | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const hasCalendlyParams = useMemo(() => {
+    return Boolean(
+      searchParams.get("event_type_uuid") || searchParams.get("assigned_to")
+    );
+  }, [searchParams]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -68,49 +75,61 @@ export default function MyTattooClient() {
     }
   };
 
-  const handleAppointmentScheduled = async () => {
-    if (!application || application.appointment_booked) {
-      return;
-    }
-    if (application.status !== "paid") {
-      return;
-    }
+  useEffect(() => {
+    const confirmAppointment = async () => {
+      if (!hasCalendlyParams) {
+        return;
+      }
 
-    const cleanedEmail = email.trim().toLowerCase();
-    const bookingCode = code.trim().toUpperCase();
+      const emailFromParams =
+        searchParams.get("invitee_email") || searchParams.get("email") || "";
+      const codeFromParams =
+        searchParams.get("booking_code") || searchParams.get("code") || "";
 
-    if (!cleanedEmail || !bookingCode) {
-      setErrorMessage("Falta el correo o el codigo para confirmar la cita.");
-      return;
-    }
+      if (!email.trim() && emailFromParams) {
+        setEmail(emailFromParams);
+      }
+      if (!code.trim() && codeFromParams) {
+        setCode(codeFromParams.toUpperCase());
+      }
 
-    setIsConfirming(true);
-    setErrorMessage(null);
-    setSuccessMessage(null);
+      const cleanedEmail = (email.trim() || emailFromParams).toLowerCase();
+      const bookingCode = (code.trim() || codeFromParams).toUpperCase();
 
-    try {
+      if (!cleanedEmail || !bookingCode) {
+        return;
+      }
+
+      if (application?.appointment_booked) {
+        return;
+      }
+      if (application && application.status !== "paid") {
+        return;
+      }
+
+      console.log("Confirm booking payload", {
+        email: cleanedEmail,
+        booking_code: bookingCode,
+      });
+
       const response = await fetch("/api/confirm-booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
       });
 
-      if (!response.ok) {
-        throw new Error(await response.text());
+      if (response.ok) {
+        setApplication((prev) =>
+          prev ? { ...prev, appointment_booked: true } : prev
+        );
+        setSuccessMessage(
+          "¡Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
+        );
       }
+    };
 
-      setApplication((prev) =>
-        prev ? { ...prev, appointment_booked: true } : prev
-      );
-      setSuccessMessage(
-        "¡Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
-      );
-    } catch {
-      setErrorMessage("No se pudo confirmar la cita. Intenta de nuevo.");
-    } finally {
-      setIsConfirming(false);
-    }
-  };
+    void confirmAppointment();
+  }, [hasCalendlyParams, application, email, code, searchParams]);
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
@@ -255,14 +274,8 @@ export default function MyTattooClient() {
                           ? application.assigned_size
                           : "small"
                       }
-                      onEventScheduled={handleAppointmentScheduled}
                     />
                   </div>
-                  {isConfirming && (
-                    <p className="text-sm text-white/70">
-                      Procesando cita...
-                    </p>
-                  )}
                 </div>
               )}
           </div>
