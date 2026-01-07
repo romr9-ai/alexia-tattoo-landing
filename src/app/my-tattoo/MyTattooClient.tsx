@@ -50,44 +50,6 @@ export default function MyTattooClient() {
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const confirmBooking = useCallback(
-    async (details?: { email?: string; bookingCode?: string }) => {
-      const cleanedEmail = (details?.email ?? email).trim().toLowerCase();
-      const bookingCode = (details?.bookingCode ?? code).trim().toUpperCase();
-
-      if (!cleanedEmail || !bookingCode) {
-        return;
-      }
-      if (reservation?.used_at || reservation?.status === "scheduled") {
-        return;
-      }
-      if (reservation && reservation.status !== "paid") {
-        return;
-      }
-
-      const response = await fetch("/api/confirm-booking", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
-      });
-
-      if (response.ok) {
-        setReservation((prev) =>
-          prev ? { ...prev, status: "scheduled", used_at: new Date().toISOString() } : prev
-        );
-        setSuccessMessage(
-          "Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
-        );
-        try {
-          await fetchReservation(cleanedEmail, bookingCode);
-        } catch {
-          // Ignore fetch errors; local state update already happened when available.
-        }
-      }
-    },
-    [code, email, reservation, fetchReservation]
-  );
-
   const hasCalendlyParams = useMemo(() => {
     return Boolean(
       searchParams.get("event_type_uuid") || searchParams.get("assigned_to")
@@ -124,6 +86,44 @@ export default function MyTattooClient() {
       setReservation(payload.data.reservation);
     },
     []
+  );
+
+  const confirmBooking = useCallback(
+    async (details?: { email?: string; bookingCode?: string }) => {
+      const cleanedEmail = (details?.email ?? email).trim().toLowerCase();
+      const bookingCode = (details?.bookingCode ?? code).trim().toUpperCase();
+
+      if (!cleanedEmail || !bookingCode) {
+        return;
+      }
+      if (reservation?.used_at || reservation?.status === "scheduled") {
+        return;
+      }
+      if (reservation && reservation.status !== "paid") {
+        return;
+      }
+
+      const response = await fetch("/api/confirm-booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
+      });
+
+      if (response.ok) {
+        setReservation((prev) =>
+          prev ? { ...prev, status: "scheduled", used_at: new Date().toISOString() } : prev
+        );
+        setSuccessMessage(
+          "Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
+        );
+        try {
+          await fetchReservation(cleanedEmail, bookingCode);
+        } catch {
+          // Ignore fetch errors; local state update already happened when available.
+        }
+      }
+    },
+    [code, email, reservation, fetchReservation]
   );
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
