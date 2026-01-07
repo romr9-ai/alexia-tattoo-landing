@@ -529,7 +529,7 @@ export default function MyTattooClient() {
                 <p className="text-sm text-white/70">
                   Pago confirmado! Ya puedes elegir tu fecha.
                 </p>
-                <div className="rounded-3xl border border-white/10 bg-black/30 p-2">
+                <div className="rounded-3xl border border-white/10 bg-black/30 p-2 sm:p-4">
                   <CalendlyWidget
                     name={application.client_name}
                     email={application.email}

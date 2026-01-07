@@ -103,8 +103,11 @@ const renderApprovalEmail = (
       Ingresa al portal para continuar:
     </p>
     <p style="margin: 0 0 16px;">
-      <a href="${portalLink}" style="color: #111827; font-weight: 600;">
-        Portal de seguimiento
+      <a
+        href="${portalLink}"
+        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: underline; font-weight: 600; padding: 10px 18px; border-radius: 999px;"
+      >
+        Ver mi Portal de Seguimiento
       </a>
     </p>
     <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
@@ -128,8 +131,11 @@ const renderPaymentConfirmedEmail = (
       Entra al portal y elige tu fecha:
     </p>
     <p style="margin: 0 0 16px;">
-      <a href="${portalLink}" style="color: #111827; font-weight: 600;">
-        Portal de seguimiento
+      <a
+        href="${portalLink}"
+        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: underline; font-weight: 600; padding: 10px 18px; border-radius: 999px;"
+      >
+        Ver mi Portal de Seguimiento
       </a>
     </p>
     <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
@@ -153,8 +159,11 @@ const renderRecoveryEmail = (
       Entra al portal con tu correo para ver tu avance:
     </p>
     <p style="margin: 0 0 16px;">
-      <a href="${portalLink}" style="color: #111827; font-weight: 600;">
-        Portal de seguimiento
+      <a
+        href="${portalLink}"
+        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: underline; font-weight: 600; padding: 10px 18px; border-radius: 999px;"
+      >
+        Ver mi Portal de Seguimiento
       </a>
     </p>
     <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>

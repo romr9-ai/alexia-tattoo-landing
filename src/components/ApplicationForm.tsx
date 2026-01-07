@@ -166,6 +166,13 @@ export default function ApplicationForm() {
     setReferenceImages([]);
   };
 
+  const handleReturnHome = () => {
+    resetForm();
+    setStep(0);
+    setSuccessMessage(null);
+    setErrorMessage(null);
+  };
+
   const isStepValid = (currentStep: number) => {
     if (currentStep === 1) {
       return (
@@ -680,15 +687,24 @@ export default function ApplicationForm() {
               </div>
               <div className="rounded-3xl bg-[#E7C7FF] p-8 text-center text-slate-900 shadow-md">
                 <h3 className="font-serif text-2xl">
-                  Tu proyecto ha sido enviado!
+                  ¡Propuesta enviada con éxito! 🖤
                 </h3>
                 <p className="mt-3 text-sm">
-                  Recibiras una copia en tu correo electronico. Me pondre en
-                  contacto contigo dentro de 1 a 3 dias habiles. Muchas gracias
-                  por elegirme como tu artista, nos vemos pronto para cumplir tu
-                  deseo.
+                  Lidia revisará tu idea personally. En un plazo máximo de 48h,
+                  recibirás un correo electrónico confirmando si el proyecto fue
+                  aprobado. En ese mismo correo te enviaremos tu Código de
+                  Seguimiento para que puedas agendar tu cita.
                 </p>
-                <p className="mt-4 text-sm font-semibold">-Lidia</p>
+                <p className="mt-4 text-xs text-slate-700">
+                  Recuerda revisar tu carpeta de Spam si no ves nuestro correo.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleReturnHome}
+                  className="mt-6 inline-flex items-center justify-center rounded-full bg-slate-900 px-6 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-white transition hover:bg-slate-800"
+                >
+                  Volver al inicio
+                </button>
                 {successMessage && (
                   <p className="mt-4 text-xs uppercase tracking-[0.3em] text-slate-700">
                     {successMessage}
