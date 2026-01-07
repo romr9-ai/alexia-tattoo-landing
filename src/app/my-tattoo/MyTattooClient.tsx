@@ -77,22 +77,40 @@ export default function MyTattooClient() {
 
   useEffect(() => {
     const confirmAppointment = async () => {
-      if (!hasCalendlyParams || !application) {
-        return;
-      }
-      if (application.appointment_booked) {
-        return;
-      }
-      if (application.status !== "paid") {
+      if (!hasCalendlyParams) {
         return;
       }
 
-      const cleanedEmail = email.trim().toLowerCase();
-      const bookingCode = code.trim().toUpperCase();
+      const emailFromParams =
+        searchParams.get("invitee_email") || searchParams.get("email") || "";
+      const codeFromParams =
+        searchParams.get("booking_code") || searchParams.get("code") || "";
+
+      if (!email.trim() && emailFromParams) {
+        setEmail(emailFromParams);
+      }
+      if (!code.trim() && codeFromParams) {
+        setCode(codeFromParams.toUpperCase());
+      }
+
+      const cleanedEmail = (email.trim() || emailFromParams).toLowerCase();
+      const bookingCode = (code.trim() || codeFromParams).toUpperCase();
 
       if (!cleanedEmail || !bookingCode) {
         return;
       }
+
+      if (application?.appointment_booked) {
+        return;
+      }
+      if (application && application.status !== "paid") {
+        return;
+      }
+
+      console.log("Confirm booking payload", {
+        email: cleanedEmail,
+        booking_code: bookingCode,
+      });
 
       const response = await fetch("/api/confirm-booking", {
         method: "POST",
@@ -111,7 +129,7 @@ export default function MyTattooClient() {
     };
 
     void confirmAppointment();
-  }, [hasCalendlyParams, application, email, code]);
+  }, [hasCalendlyParams, application, email, code, searchParams]);
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
