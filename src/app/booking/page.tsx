@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2 } from "lucide-react";
-import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import Stripe from "stripe";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
 type BookingPageProps = {
@@ -16,15 +17,32 @@ export default async function BookingPage(props: BookingPageProps) {
     redirect("/");
   }
 
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("applications")
-    .select("id, status, assigned_size, client_name, email")
-    .eq("session_id", sessionId)
-    .maybeSingle();
+  const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+  if (!stripeSecretKey) {
+    throw new Error("Missing STRIPE_SECRET_KEY.");
+  }
 
-  if (!error && data && data.status !== "paid") {
-    await supabase.from("applications").update({ status: "paid" }).eq("id", data.id);
+  const stripe = new Stripe(stripeSecretKey);
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const customerEmail =
+    session.customer_details?.email?.trim() ?? session.customer_email?.trim();
+
+  const supabaseAdmin = getSupabaseAdmin();
+  const { data, error } = customerEmail
+    ? await supabaseAdmin
+        .from("applications")
+        .update({ status: "paid", session_id: sessionId })
+        .eq("email", customerEmail)
+        .select("id, status, assigned_size, client_name, email")
+        .maybeSingle()
+    : await supabaseAdmin
+        .from("applications")
+        .select("id, status, assigned_size, client_name, email")
+        .eq("session_id", sessionId)
+        .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
   }
 
   return (
