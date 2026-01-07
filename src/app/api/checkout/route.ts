@@ -23,8 +23,8 @@ const baseUrl =
 
 export async function POST(request: Request) {
   try {
-    const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY");
-    const stripeDepositPriceId = requireEnv("STRIPE_DEPOSIT_PRICE_ID");
+    const stripeSecretKey = requireEnv("STRIPE_SECRET_KEY").trim();
+    const stripeDepositPriceId = requireEnv("STRIPE_DEPOSIT_PRICE_ID").trim();
     const stripe = new Stripe(stripeSecretKey);
 
     const body = (await request.json()) as CheckoutPayload;
