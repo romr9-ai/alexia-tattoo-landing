@@ -21,20 +21,45 @@ export async function POST(request: Request) {
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin
-      .from("applications")
-      .select("id, client_name, email, status, assigned_size, appointment_booked")
-      .eq("email", email)
+      .from("reservations")
+      .select(
+        "id, booking_code, status, scheduled_at, used_at, stripe_session_id, applications (id, client_name, email, status, assigned_size)"
+      )
       .eq("booking_code", bookingCode)
-      .single();
+      .maybeSingle();
 
-    if (error) {
+    if (error || !data) {
       return NextResponse.json(
-        { ok: false, error: error.message },
+        { ok: false, error: error?.message ?? "Reserva no encontrada." },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ ok: true, data });
+    const application = Array.isArray(data.applications)
+      ? data.applications[0]
+      : data.applications;
+
+    if (!application || application.email?.toLowerCase() !== email) {
+      return NextResponse.json(
+        { ok: false, error: "Email o booking_code invalidos." },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      data: {
+        application,
+        reservation: {
+          id: data.id,
+          booking_code: data.booking_code,
+          status: data.status,
+          scheduled_at: data.scheduled_at,
+          used_at: data.used_at,
+          stripe_session_id: data.stripe_session_id,
+        },
+      },
+    });
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "No se pudo consultar la solicitud.";

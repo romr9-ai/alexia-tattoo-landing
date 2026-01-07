@@ -5,15 +5,28 @@ import { useSearchParams } from "next/navigation";
 import { useCalendlyEventListener } from "react-calendly";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
-const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
-
 type ApplicationRow = {
   id: string;
   client_name: string | null;
   email: string | null;
   status: "pending" | "approved" | "paid" | null;
   assigned_size: string | null;
-  appointment_booked: boolean | null;
+};
+
+type ReservationRow = {
+  id: string;
+  booking_code: string;
+  status:
+    | "pending"
+    | "checkout_created"
+    | "paid"
+    | "scheduled"
+    | "cancelled"
+    | "expired"
+    | null;
+  scheduled_at: string | null;
+  used_at: string | null;
+  stripe_session_id: string | null;
 };
 
 const statusLabels: Record<string, string> = {
@@ -27,8 +40,10 @@ export default function MyTattooClient() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isPaying, setIsPaying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [application, setApplication] = useState<ApplicationRow | null>(null);
+  const [reservation, setReservation] = useState<ReservationRow | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const confirmBooking = useCallback(
@@ -39,10 +54,10 @@ export default function MyTattooClient() {
       if (!cleanedEmail || !bookingCode) {
         return;
       }
-      if (application?.appointment_booked) {
+      if (!reservation || reservation.status !== "paid") {
         return;
       }
-      if (application && application.status !== "paid") {
+      if (reservation.used_at || reservation.status === "scheduled") {
         return;
       }
 
@@ -53,15 +68,15 @@ export default function MyTattooClient() {
       });
 
       if (response.ok) {
-        setApplication((prev) =>
-          prev ? { ...prev, appointment_booked: true } : prev
+        setReservation((prev) =>
+          prev ? { ...prev, status: "scheduled", used_at: new Date().toISOString() } : prev
         );
         setSuccessMessage(
-          "A­Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
+          "Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
         );
       }
     },
-    [application, code, email]
+    [code, email, reservation]
   );
 
   const hasCalendlyParams = useMemo(() => {
@@ -76,6 +91,7 @@ export default function MyTattooClient() {
     setSuccessMessage(null);
     setIsLoading(true);
     setApplication(null);
+    setReservation(null);
 
     try {
       const cleanedEmail = email.trim();
@@ -93,7 +109,7 @@ export default function MyTattooClient() {
 
       const payload = (await response.json()) as {
         ok: boolean;
-        data?: ApplicationRow;
+        data?: { application: ApplicationRow; reservation: ReservationRow };
         error?: string;
       };
 
@@ -101,7 +117,8 @@ export default function MyTattooClient() {
         throw new Error(payload.error || "No se encontro la solicitud.");
       }
 
-      setApplication(payload.data);
+      setApplication(payload.data.application);
+      setReservation(payload.data.reservation);
     } catch {
       setErrorMessage("Codigo o correo incorrectos.");
     } finally {
@@ -134,42 +151,58 @@ export default function MyTattooClient() {
         return;
       }
 
-      if (application?.appointment_booked) {
-        return;
-      }
-      if (application && application.status !== "paid") {
-        return;
-      }
-
-      console.log("Confirm booking payload", {
-        email: cleanedEmail,
-        booking_code: bookingCode,
-      });
-
-      const response = await fetch("/api/confirm-booking", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
-      });
-
-      if (response.ok) {
-        setApplication((prev) =>
-          prev ? { ...prev, appointment_booked: true } : prev
-        );
-        setSuccessMessage(
-          "¡Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
-        );
-      }
+      await confirmBooking({ email: cleanedEmail, bookingCode });
     };
 
     void confirmAppointment();
-  }, [hasCalendlyParams, application, email, code, searchParams]);
+  }, [hasCalendlyParams, confirmBooking, email, code, searchParams]);
 
   useCalendlyEventListener({
     onEventScheduled: async () => {
       await confirmBooking();
     },
   });
+
+  const handleStartPayment = async () => {
+    setErrorMessage(null);
+    setIsPaying(true);
+
+    try {
+      const cleanedEmail = email.trim().toLowerCase();
+      const bookingCode = code.trim().toUpperCase();
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const payload = (await response.json()) as {
+        ok: boolean;
+        url?: string;
+        error?: string;
+      };
+      if (!payload.ok || !payload.url) {
+        throw new Error(payload.error || "No se pudo iniciar el pago.");
+      }
+
+      window.location.href = payload.url;
+    } catch {
+      setErrorMessage("No se pudo iniciar el pago. Intenta de nuevo.");
+    } finally {
+      setIsPaying(false);
+    }
+  };
+
+  const reservationStatusLabel =
+    reservation?.status === "scheduled"
+      ? "Cita agendada"
+      : reservation?.status === "paid"
+        ? "Pagado"
+        : statusLabels[application?.status ?? "pending"];
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
@@ -253,7 +286,7 @@ export default function MyTattooClient() {
                   Estado
                 </p>
                 <p className="mt-2 text-sm text-white/80">
-                  {statusLabels[application.status ?? "pending"]}
+                  {reservationStatusLabel}
                 </p>
               </div>
               <div>
@@ -272,52 +305,54 @@ export default function MyTattooClient() {
               </p>
             )}
 
-            {application.status === "approved" && (
-              <div className="mt-6 space-y-4 text-sm text-white/70">
-                <p>
-                  Tu solicitud ha sido aprobada. Por favor, realiza el pago de tu
-                  anticipo para desbloquear el calendario de citas.
+            {application.status === "approved" &&
+              reservation?.status !== "paid" &&
+              reservation?.status !== "scheduled" && (
+                <div className="mt-6 space-y-4 text-sm text-white/70">
+                  <p>
+                    Tu solicitud ha sido aprobada. Por favor, realiza el pago de tu
+                    anticipo para desbloquear el calendario de citas.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleStartPayment}
+                    disabled={isPaying}
+                    className="inline-flex items-center rounded-full bg-emerald-400/90 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {isPaying ? "Iniciando pago..." : "Pagar anticipo"}
+                  </button>
+                </div>
+              )}
+
+            {reservation?.status === "scheduled" && (
+              <div className="mt-6 space-y-4">
+                <p className="text-sm text-white/70">
+                  Cita agendada! Ya hemos recibido tu reservacion. Revisa tu
+                  correo para los detalles de la fecha.
                 </p>
-                <a
-                  href={`${DEPOSIT_LINK}?client_reference_id=${application.id}`}
-                  className="inline-flex items-center rounded-full bg-emerald-400/90 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 transition hover:bg-emerald-300"
-                >
-                  Pagar anticipo
-                </a>
               </div>
             )}
 
-            {application.status === "paid" &&
-              application.appointment_booked === true && (
-                <div className="mt-6 space-y-4">
-                  <p className="text-sm text-white/70">
-                    ¡Cita Agendada! Ya hemos recibido tu reservacion. Revisa tu
-                    correo para los detalles de la fecha.
-                  </p>
+            {reservation?.status === "paid" && (
+              <div className="mt-6 space-y-4">
+                <p className="text-sm text-white/70">
+                  Pago confirmado! Ya puedes elegir tu fecha.
+                </p>
+                <div className="overflow-hidden rounded-3xl border border-white/10 bg-black/30 p-2">
+                  <CalendlyWidget
+                    name={application.client_name}
+                    email={application.email}
+                    size={
+                      application.assigned_size === "large" ||
+                      application.assigned_size === "medium" ||
+                      application.assigned_size === "small"
+                        ? application.assigned_size
+                        : "small"
+                    }
+                  />
                 </div>
-              )}
-
-            {application.status === "paid" &&
-              application.appointment_booked !== true && (
-                <div className="mt-6 space-y-4">
-                  <p className="text-sm text-white/70">
-                    ¡Pago confirmado! Ya puedes elegir tu fecha.
-                  </p>
-                  <div className="overflow-hidden rounded-3xl border border-white/10 bg-black/30 p-2">
-                    <CalendlyWidget
-                      name={application.client_name}
-                      email={application.email}
-                      size={
-                        application.assigned_size === "large" ||
-                        application.assigned_size === "medium" ||
-                        application.assigned_size === "small"
-                          ? application.assigned_size
-                          : "small"
-                      }
-                    />
-                  </div>
-                </div>
-              )}
+              </div>
+            )}
           </div>
         )}
       </div>

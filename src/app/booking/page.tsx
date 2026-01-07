@@ -24,25 +24,42 @@ export default async function BookingPage(props: BookingPageProps) {
 
   const stripe = new Stripe(stripeSecretKey);
   const session = await stripe.checkout.sessions.retrieve(sessionId);
-  const customerEmail =
-    session.customer_details?.email?.trim() ?? session.customer_email?.trim();
-
   const supabaseAdmin = getSupabaseAdmin();
-  const { data, error } = customerEmail
-    ? await supabaseAdmin
-        .from("applications")
-        .update({ status: "paid", session_id: sessionId })
-        .eq("email", customerEmail)
-        .select("id, status, assigned_size, client_name, email")
-        .maybeSingle()
-    : await supabaseAdmin
-        .from("applications")
-        .select("id, status, assigned_size, client_name, email")
-        .eq("session_id", sessionId)
-        .maybeSingle();
+  const reservationId = session.client_reference_id?.trim();
+  const { data, error } = await supabaseAdmin
+    .from("reservations")
+    .update({
+      status: "paid",
+      stripe_session_id: sessionId,
+      stripe_payment_intent_id:
+        typeof session.payment_intent === "string" ? session.payment_intent : null,
+      stripe_customer_id:
+        typeof session.customer === "string" ? session.customer : null,
+    })
+    .eq(reservationId ? "id" : "stripe_session_id", reservationId ?? sessionId)
+    .select("applications (id, status, assigned_size, client_name, email)")
+    .maybeSingle();
 
   if (error) {
     throw new Error(error.message);
+  }
+
+  const application = Array.isArray(data?.applications)
+    ? data?.applications[0]
+    : data?.applications;
+
+  if (!application) {
+    throw new Error("No se encontro la reserva asociada.");
+  }
+
+  const { error: applicationError } = await supabaseAdmin
+    .from("applications")
+    .update({ status: "paid" })
+    .eq("id", application.id)
+    .eq("status", "approved");
+
+  if (applicationError) {
+    throw new Error(applicationError.message);
   }
 
   return (
@@ -62,13 +79,13 @@ export default async function BookingPage(props: BookingPageProps) {
 
         <div className="mt-10 w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-2 shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
           <CalendlyWidget
-            name={data?.client_name}
-            email={data?.email}
+            name={application.client_name}
+            email={application.email}
             size={
-              data?.assigned_size === "large" ||
-              data?.assigned_size === "medium" ||
-              data?.assigned_size === "small"
-                ? data.assigned_size
+              application.assigned_size === "large" ||
+              application.assigned_size === "medium" ||
+              application.assigned_size === "small"
+                ? application.assigned_size
                 : "small"
             }
           />

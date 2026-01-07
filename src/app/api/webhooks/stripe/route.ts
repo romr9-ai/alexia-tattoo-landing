@@ -35,49 +35,69 @@ export async function POST(request: Request) {
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const clientReferenceId = session.client_reference_id?.trim();
-    const customerEmail = session.customer_details?.email?.trim();
     const sessionId = session.id;
+    const paymentIntentId =
+      typeof session.payment_intent === "string" ? session.payment_intent : undefined;
+    const bookingCode = session.metadata?.booking_code?.trim().toUpperCase();
 
     const supabaseAdmin = getSupabaseAdmin();
 
-    if (clientReferenceId) {
-      const { data, error } = await supabaseAdmin
-        .from("applications")
-        .update({ status: "paid", session_id: sessionId })
-        .eq("id", clientReferenceId)
-        .select("id");
-
-      if (error) {
-        console.error("Stripe webhook update by id failed:", error.message);
-      } else if (!data || data.length === 0) {
-        console.error("Stripe webhook update by id: no rows updated.", {
-          clientReferenceId,
-        });
-      } else {
-        console.log("Stripe webhook update by id: ok.", {
-          clientReferenceId,
-          updated: data.length,
-        });
+    const updateReservation = async () => {
+      if (clientReferenceId) {
+        return supabaseAdmin
+          .from("reservations")
+          .update({
+            status: "paid",
+            stripe_session_id: sessionId,
+            stripe_payment_intent_id: paymentIntentId,
+            stripe_customer_id:
+              typeof session.customer === "string" ? session.customer : undefined,
+          })
+          .eq("id", clientReferenceId)
+          .select("id, application_id");
       }
-    } else if (customerEmail) {
-      const { data, error } = await supabaseAdmin
-        .from("applications")
-        .update({ status: "paid", session_id: sessionId })
-        .eq("email", customerEmail)
-        .select("id");
 
-      if (error) {
-        console.error("Stripe webhook update by email failed:", error.message);
-      } else if (!data || data.length === 0) {
-        console.error("Stripe webhook update by email: no rows updated.", {
-          customerEmail,
-        });
-      } else {
-        console.log("Stripe webhook update by email: ok.", {
-          customerEmail,
-          updated: data.length,
-        });
+      if (bookingCode) {
+        return supabaseAdmin
+          .from("reservations")
+          .update({
+            status: "paid",
+            stripe_session_id: sessionId,
+            stripe_payment_intent_id: paymentIntentId,
+            stripe_customer_id:
+              typeof session.customer === "string" ? session.customer : undefined,
+          })
+          .eq("booking_code", bookingCode)
+          .select("id, application_id");
       }
+
+      return { data: null, error: null };
+    };
+
+    const { data, error } = await updateReservation();
+
+    if (error) {
+      console.error("Stripe webhook update reservation failed:", error.message);
+    } else if (!data || data.length === 0) {
+      console.error("Stripe webhook update reservation: no rows updated.", {
+        clientReferenceId,
+        bookingCode,
+      });
+    } else {
+      const reservation = Array.isArray(data) ? data[0] : data;
+      if (reservation?.application_id) {
+        const { error: applicationError } = await supabaseAdmin
+          .from("applications")
+          .update({ status: "paid" })
+          .eq("id", reservation.application_id)
+          .eq("status", "approved");
+        if (applicationError) {
+          console.error("Stripe webhook update application failed:", applicationError.message);
+        }
+      }
+      console.log("Stripe webhook update reservation: ok.", {
+        reservationId: reservation?.id,
+      });
     }
   }
 

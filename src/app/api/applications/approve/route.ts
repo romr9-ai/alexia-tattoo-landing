@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createSupabaseServerClient } from "../../../../lib/supabaseServer";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type ApprovalPayload = {
   applicationId?: string;
@@ -16,13 +17,13 @@ const baseUrl =
     ? "https://lidiaipsum.com"
     : "http://localhost:3000";
 
-const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
 const PORTAL_LINK = `${baseUrl}/my-tattoo`;
 
 const renderApprovalEmail = (
   name: string,
   concept?: string,
-  bookingCode?: string
+  bookingCode?: string,
+  portalLink?: string
 ) => `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
@@ -36,15 +37,10 @@ const renderApprovalEmail = (
       Tu Clave de Reservación: ${bookingCode ?? "Pendiente"}
     </p>
     <p style="margin: 0 0 12px;">
-      Puedes apartar tu lugar en el siguiente enlace:
+      Para continuar con tu reservacion ingresa al portal:
     </p>
     <p style="margin: 0 0 16px;">
-      <a href="${DEPOSIT_LINK}" style="color: #111827; font-weight: 600;">
-        Link de pago
-      </a>
-    </p>
-    <p style="margin: 0 0 16px;">
-      <a href="${PORTAL_LINK}" style="color: #111827; font-weight: 600;">
+      <a href="${portalLink ?? PORTAL_LINK}" style="color: #111827; font-weight: 600;">
         Portal de seguimiento
       </a>
     </p>
@@ -69,6 +65,7 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createSupabaseServerClient();
+    const supabaseAdmin = getSupabaseAdmin();
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -108,24 +105,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const { error: sizeError } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("applications")
-      .update({ assigned_size: size })
-      .eq("id", applicationId);
-
-    if (sizeError) {
-      return NextResponse.json(
-        { ok: false, error: sizeError.message },
-        { status: 500 }
-      );
-    }
-
-    const { data, error } = await supabase
-      .from("applications")
-      .update({ status: "approved" })
+      .update({ assigned_size: size, status: "approved" })
       .eq("id", applicationId)
       .eq("status", "pending")
-      .select("id, client_name, email, tattoo_concept, booking_code");
+      .select("id, client_name, email, tattoo_concept");
 
     if (error) {
       return NextResponse.json(
@@ -153,6 +138,68 @@ export async function POST(request: Request) {
 
     const clientName = updatedRow.client_name?.trim() || "Hola";
 
+    const generateBookingCode = () => {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+      let code = "";
+      for (let i = 0; i < 6; i += 1) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    };
+
+    const createReservation = async () => {
+      const maxAttempts = 5;
+
+      for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+        const bookingCode = generateBookingCode();
+        const { data: reservation, error: reservationError } =
+          await supabaseAdmin
+            .from("reservations")
+            .insert({
+              application_id: updatedRow.id,
+              booking_code: bookingCode,
+              status: "pending",
+            })
+            .select("booking_code")
+            .single();
+
+        if (!reservationError && reservation) {
+          return reservation.booking_code as string;
+        }
+
+        const isDuplicate =
+          reservationError &&
+          "code" in reservationError &&
+          reservationError.code === "23505";
+
+        if (!isDuplicate) {
+          throw reservationError;
+        }
+      }
+
+      throw new Error("No se pudo generar un booking_code unico.");
+    };
+
+    const { data: existingReservation, error: reservationLookupError } =
+      await supabaseAdmin
+        .from("reservations")
+        .select("booking_code")
+        .eq("application_id", updatedRow.id)
+        .maybeSingle();
+
+    if (reservationLookupError) {
+      return NextResponse.json(
+        { ok: false, error: reservationLookupError.message },
+        { status: 500 }
+      );
+    }
+
+    const bookingCode =
+      existingReservation?.booking_code ?? (await createReservation());
+    const portalLink = `${PORTAL_LINK}?booking_code=${encodeURIComponent(
+      bookingCode
+    )}&email=${encodeURIComponent(clientEmail)}`;
+
     await resend.emails.send({
       from: "Lidia Ipsum <hola@lidiaipsum.com>",
       to: clientEmail,
@@ -160,7 +207,8 @@ export async function POST(request: Request) {
       html: renderApprovalEmail(
         clientName,
         updatedRow.tattoo_concept ?? undefined,
-        updatedRow.booking_code ?? undefined
+        bookingCode,
+        portalLink
       ),
     });
 
