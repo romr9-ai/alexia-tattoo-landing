@@ -41,7 +41,10 @@ export default function MyTattooClient() {
   const [code, setCode] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
+  const [isRecovering, setIsRecovering] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
+  const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const [application, setApplication] = useState<ApplicationRow | null>(null);
   const [reservation, setReservation] = useState<ReservationRow | null>(null);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
@@ -123,6 +126,8 @@ export default function MyTattooClient() {
     setErrorMessage(null);
     setSuccessMessage(null);
     setPendingMessage(null);
+    setRecoveryMessage(null);
+    setRecoveryError(null);
     setIsLoading(true);
     setApplication(null);
     setReservation(null);
@@ -155,6 +160,8 @@ export default function MyTattooClient() {
     setErrorMessage(null);
     setSuccessMessage(null);
     setPendingMessage(null);
+    setRecoveryMessage(null);
+    setRecoveryError(null);
     setIsLoading(true);
 
     const loadFromParams = async () => {
@@ -254,6 +261,42 @@ export default function MyTattooClient() {
       await confirmBooking();
     },
   });
+
+  const handleRecoverCode = async () => {
+    const cleanedEmail = email.trim().toLowerCase();
+    if (!cleanedEmail) {
+      setRecoveryError("Ingresa tu email para recuperar el codigo.");
+      return;
+    }
+
+    setRecoveryError(null);
+    setRecoveryMessage(null);
+    setIsRecovering(true);
+
+    try {
+      const response = await fetch("/api/my-tattoo/recover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanedEmail }),
+      });
+
+      const payload = (await response.json()) as { ok: boolean; error?: string };
+
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || "No se pudo recuperar el codigo.");
+      }
+
+      setRecoveryMessage("Te enviamos tu codigo al correo.");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo recuperar el codigo.";
+      setRecoveryError(message);
+    } finally {
+      setIsRecovering(false);
+    }
+  };
 
   const handleStartPayment = async () => {
     setErrorMessage(null);
@@ -366,7 +409,26 @@ export default function MyTattooClient() {
               {pendingMessage}
             </p>
           )}
+          {recoveryMessage && (
+            <p className="mt-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+              {recoveryMessage}
+            </p>
+          )}
+          {recoveryError && (
+            <p className="mt-4 rounded-2xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+              {recoveryError}
+            </p>
+          )}
         </form>
+
+        <button
+          type="button"
+          onClick={handleRecoverCode}
+          disabled={isRecovering || !email.trim()}
+          className="mt-4 text-xs uppercase tracking-[0.25em] text-white/60 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {isRecovering ? "Enviando..." : "Olvide mi codigo"}
+        </button>
 
         {application && (
           <div className="mt-10 w-full rounded-3xl border border-white/10 bg-white/5 p-8 text-left shadow-[0_18px_60px_rgba(0,0,0,0.35)]">

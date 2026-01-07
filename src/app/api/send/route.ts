@@ -20,7 +20,8 @@ type FormPayload = {
 type SendType =
   | "application_received"
   | "application_approved"
-  | "payment_confirmed";
+  | "payment_confirmed"
+  | "booking_code_recovery";
 
 type SendPayload = FormPayload & {
   type?: SendType;
@@ -131,6 +132,31 @@ const renderPaymentConfirmedEmail = (
     </p>
     <p style="margin: 0 0 12px;">
       Entra al portal y elige tu fecha:
+    </p>
+    <p style="margin: 0 0 16px;">
+      <a href="${portalLink}" style="color: #111827; font-weight: 600;">
+        Portal de seguimiento
+      </a>
+    </p>
+    <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
+  </div>
+`;
+
+const renderRecoveryEmail = (
+  name: string,
+  bookingCode: string,
+  portalLink: string
+) => `
+  <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+    <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
+    <p style="margin: 0 0 12px;">
+      Aqui esta tu codigo de reservacion para volver a tu portal.
+    </p>
+    <p style="margin: 0 0 12px; font-weight: 600;">
+      Tu clave de reservacion: ${bookingCode}
+    </p>
+    <p style="margin: 0 0 12px;">
+      Entra al portal con tu correo para ver tu avance:
     </p>
     <p style="margin: 0 0 16px;">
       <a href="${portalLink}" style="color: #111827; font-weight: 600;">
@@ -289,6 +315,26 @@ export async function POST(request: Request) {
         to: clientEmail,
         subject: "Pago confirmado - Lidia Ipsum",
         html: renderPaymentConfirmedEmail(clientName, bookingCode, portalLink),
+      });
+    } else if (type === "booking_code_recovery") {
+      const bookingCode = data.booking_code?.trim().toUpperCase();
+      if (!bookingCode) {
+        return NextResponse.json(
+          { ok: false, error: "booking_code es requerido." },
+          { status: 400 }
+        );
+      }
+      const portalLink =
+        data.portal_link?.trim() ||
+        `${defaultPortalLink}?booking_code=${encodeURIComponent(
+          bookingCode
+        )}&email=${encodeURIComponent(clientEmail)}`;
+
+      await resend.emails.send({
+        from: "Lidia Ipsum <hola@lidiaipsum.com>",
+        to: clientEmail,
+        subject: "Recupera tu codigo de reservacion - Lidia Ipsum",
+        html: renderRecoveryEmail(clientName, bookingCode, portalLink),
       });
     } else {
       return NextResponse.json(
