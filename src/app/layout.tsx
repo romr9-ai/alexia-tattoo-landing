@@ -16,30 +16,30 @@ const sans = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.lidiaipsum.com"),
-  title: "Lidia Ipsum | Tatuajes Mágicos Botánicos en Mexicali",
+  title: "Lidia Ipsum | Tatuajes botanicos y personalizados en Mexicali",
   description:
-    "Tatuajes mágicos botánicos en Mexicali con diseño personalizado y delicado.",
+    "Estudio de tatuajes en Mexicali con enfoque botanico, lineas delicadas y diseno a medida. Agenda tu consulta con Lidia Ipsum.",
   openGraph: {
-    title: "Lidia Ipsum | Tatuajes Mágicos Botánicos en Mexicali",
+    title: "Lidia Ipsum | Tatuajes botanicos y personalizados en Mexicali",
     description:
-      "Tatuajes mágicos botánicos en Mexicali con diseño personalizado y delicado.",
+      "Estudio de tatuajes en Mexicali con enfoque botanico, lineas delicadas y diseno a medida. Agenda tu consulta con Lidia Ipsum.",
     url: "https://www.lidiaipsum.com",
     siteName: "Lidia Ipsum",
     locale: "es_MX",
     type: "website",
     images: [
       {
-        url: "/logos-07.svg",
-        alt: "Lidia Ipsum",
+        url: "/opengraph-image.png",
+        alt: "Lidia Ipsum - Estudio de tatuajes en Mexicali",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Lidia Ipsum | Tatuajes Mágicos Botánicos en Mexicali",
+    title: "Lidia Ipsum | Tatuajes botanicos y personalizados en Mexicali",
     description:
-      "Tatuajes mágicos botánicos en Mexicali con diseño personalizado y delicado.",
-    images: ["/logos-07.svg"],
+      "Estudio de tatuajes en Mexicali con enfoque botanico, lineas delicadas y diseno a medida. Agenda tu consulta con Lidia Ipsum.",
+    images: ["/opengraph-image.png"],
   },
 };
 
