@@ -57,7 +57,7 @@ export default function MyTattooClient() {
       if (!reservation || reservation.status !== "paid") {
         return;
       }
-      if (reservation.used_at || reservation.status === "scheduled") {
+      if (reservation.used_at) {
         return;
       }
 
