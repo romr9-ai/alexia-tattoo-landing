@@ -1,23 +1,20 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-
-type LookupPayload = {
-  email?: string;
-  booking_code?: string;
-};
+import { myTattooLookupSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as LookupPayload;
-    const email = body.email?.trim().toLowerCase();
-    const bookingCode = body.booking_code?.trim().toUpperCase();
+    const body = await request.json();
+    const payload = myTattooLookupSchema.safeParse(body);
 
-    if (!email || !bookingCode) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "Email y booking_code son requeridos." },
+        { ok: false, error: payload.error.issues[0]?.message ?? "Datos invalidos." },
         { status: 400 }
       );
     }
+
+    const { email, booking_code: bookingCode } = payload.data;
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin

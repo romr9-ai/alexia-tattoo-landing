@@ -1,11 +1,7 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-
-type CheckoutPayload = {
-  email?: string;
-  booking_code?: string;
-};
+import { checkoutPayloadSchema } from "@/lib/validation";
 
 const requireEnv = (name: string) => {
   const value = process.env[name];
@@ -27,16 +23,17 @@ export async function POST(request: Request) {
     const stripeDepositPriceId = requireEnv("STRIPE_DEPOSIT_PRICE_ID").trim();
     const stripe = new Stripe(stripeSecretKey);
 
-    const body = (await request.json()) as CheckoutPayload;
-    const email = body.email?.trim().toLowerCase();
-    const bookingCode = body.booking_code?.trim().toUpperCase();
+    const body = await request.json();
+    const payload = checkoutPayloadSchema.safeParse(body);
 
-    if (!email || !bookingCode) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "Email y booking_code son requeridos." },
+        { ok: false, error: payload.error.issues[0]?.message ?? "Datos invalidos." },
         { status: 400 }
       );
     }
+
+    const { email, booking_code: bookingCode } = payload.data;
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin
