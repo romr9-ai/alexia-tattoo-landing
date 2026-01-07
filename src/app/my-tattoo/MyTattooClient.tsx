@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useCalendlyEventListener } from "react-calendly";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
 const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
@@ -29,6 +30,39 @@ export default function MyTattooClient() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [application, setApplication] = useState<ApplicationRow | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const confirmBooking = useCallback(
+    async (details?: { email?: string; bookingCode?: string }) => {
+      const cleanedEmail = (details?.email ?? email).trim().toLowerCase();
+      const bookingCode = (details?.bookingCode ?? code).trim().toUpperCase();
+
+      if (!cleanedEmail || !bookingCode) {
+        return;
+      }
+      if (application?.appointment_booked) {
+        return;
+      }
+      if (application && application.status !== "paid") {
+        return;
+      }
+
+      const response = await fetch("/api/confirm-booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
+      });
+
+      if (response.ok) {
+        setApplication((prev) =>
+          prev ? { ...prev, appointment_booked: true } : prev
+        );
+        setSuccessMessage(
+          "A­Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
+        );
+      }
+    },
+    [application, code, email]
+  );
 
   const hasCalendlyParams = useMemo(() => {
     return Boolean(
@@ -130,6 +164,12 @@ export default function MyTattooClient() {
 
     void confirmAppointment();
   }, [hasCalendlyParams, application, email, code, searchParams]);
+
+  useCalendlyEventListener({
+    onEventScheduled: async () => {
+      await confirmBooking();
+    },
+  });
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
