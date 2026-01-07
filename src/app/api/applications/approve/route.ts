@@ -53,25 +53,18 @@ export async function POST(request: Request) {
     }
 
     const supabase = await createSupabaseServerClient();
-    const supabaseAdmin = getSupabaseAdmin();
     const {
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user) {
+    if (!user || user.email?.toLowerCase() !== adminEmail) {
       return NextResponse.json(
         { ok: false, error: "No autorizado." },
         { status: 401 }
       );
     }
 
-    if (user.email?.toLowerCase() !== adminEmail) {
-      return NextResponse.json(
-        { ok: false, error: "Acceso restringido." },
-        { status: 403 }
-      );
-    }
-
+    const supabaseAdmin = getSupabaseAdmin();
     const body = (await request.json()) as ApprovalPayload;
     const applicationId = body.applicationId?.trim();
     const size = body.size?.trim();
