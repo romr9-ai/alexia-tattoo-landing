@@ -35,16 +35,22 @@ const getFirstName = (name?: string | null) => {
 export default function CalendlyWidget({ name, email, size }: CalendlyWidgetProps) {
   const normalizedSize: SizeOption =
     size === "large" || size === "medium" || size === "small" ? size : "small";
-  const url = calendlyLinks[normalizedSize];
+  const baseUrl = calendlyLinks[normalizedSize];
+  const embedDomain =
+    typeof window !== "undefined" ? window.location.host : "www.lidiaipsum.com";
+  const url = new URL(baseUrl);
+  url.searchParams.set("embed_domain", embedDomain);
+  url.searchParams.set("embed_type", "Inline");
+  url.searchParams.set("hide_gdpr_banner", "1");
   const firstName = getFirstName(name);
 
-  if (!url) {
+  if (!baseUrl) {
     return null;
   }
 
   return (
     <InlineWidget
-      url={url}
+      url={url.toString()}
       styles={{ height: "650px", minHeight: "650px", width: "100%" }}
       prefill={{
         email: email ?? undefined,
