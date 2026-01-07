@@ -83,7 +83,7 @@ export async function POST(request: Request) {
 
     const successUrl = `${baseUrl}/my-tattoo?booking_code=${encodeURIComponent(
       bookingCode
-    )}&email=${encodeURIComponent(email)}`;
+    )}&email=${encodeURIComponent(email)}&session_id={CHECKOUT_SESSION_ID}`;
     const cancelUrl = `${baseUrl}/my-tattoo?booking_code=${encodeURIComponent(
       bookingCode
     )}&email=${encodeURIComponent(email)}`;

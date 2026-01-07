@@ -44,6 +44,7 @@ export default function MyTattooClient() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [application, setApplication] = useState<ApplicationRow | null>(null);
   const [reservation, setReservation] = useState<ReservationRow | null>(null);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const confirmBooking = useCallback(
@@ -85,22 +86,16 @@ export default function MyTattooClient() {
     );
   }, [searchParams]);
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setErrorMessage(null);
-    setSuccessMessage(null);
-    setIsLoading(true);
-    setApplication(null);
-    setReservation(null);
+  const sessionIdFromParams = useMemo(() => {
+    return searchParams.get("session_id")?.trim() ?? "";
+  }, [searchParams]);
 
-    try {
-      const cleanedEmail = email.trim();
-      const bookingCode = code.trim().toUpperCase();
-
+  const fetchReservation = useCallback(
+    async (lookupEmail: string, bookingCode: string) => {
       const response = await fetch("/api/my-tattoo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: cleanedEmail, booking_code: bookingCode }),
+        body: JSON.stringify({ email: lookupEmail, booking_code: bookingCode }),
       });
 
       if (!response.ok) {
@@ -119,12 +114,61 @@ export default function MyTattooClient() {
 
       setApplication(payload.data.application);
       setReservation(payload.data.reservation);
+    },
+    []
+  );
+
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setPendingMessage(null);
+    setIsLoading(true);
+    setApplication(null);
+    setReservation(null);
+
+    try {
+      const cleanedEmail = email.trim();
+      const bookingCode = code.trim().toUpperCase();
+
+      await fetchReservation(cleanedEmail, bookingCode);
     } catch {
       setErrorMessage("Codigo o correo incorrectos.");
     } finally {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    const emailFromParams = searchParams.get("email") || "";
+    const codeFromParams = searchParams.get("booking_code") || "";
+
+    if (!emailFromParams || !codeFromParams) {
+      return;
+    }
+    if (application || reservation || isLoading) {
+      return;
+    }
+
+    setEmail((prev) => (prev.trim() ? prev : emailFromParams));
+    setCode((prev) => (prev.trim() ? prev : codeFromParams.toUpperCase()));
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setPendingMessage(null);
+    setIsLoading(true);
+
+    const loadFromParams = async () => {
+      try {
+        await fetchReservation(emailFromParams.toLowerCase(), codeFromParams.toUpperCase());
+      } catch {
+        setErrorMessage("Codigo o correo incorrectos.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    void loadFromParams();
+  }, [application, reservation, isLoading, searchParams, fetchReservation]);
 
   useEffect(() => {
     const confirmAppointment = async () => {
@@ -157,6 +201,42 @@ export default function MyTattooClient() {
     void confirmAppointment();
   }, [hasCalendlyParams, confirmBooking, email, code, searchParams]);
 
+  useEffect(() => {
+    if (!sessionIdFromParams) {
+      return;
+    }
+
+    const verifyPayment = async () => {
+      const response = await fetch(
+        `/api/checkout/verify?session_id=${encodeURIComponent(sessionIdFromParams)}`
+      );
+
+      if (!response.ok) {
+        return;
+      }
+
+      const payload = (await response.json()) as {
+        ok: boolean;
+        data?: { status?: ReservationRow["status"] };
+      };
+
+      if (!payload.ok || !payload.data?.status) {
+        return;
+      }
+
+      if (payload.data.status === "paid") {
+        setReservation((prev) =>
+          prev ? { ...prev, status: "paid" } : prev
+        );
+        setPendingMessage(null);
+      } else if (payload.data.status === "checkout_created") {
+        setPendingMessage("Pago en proceso. Espera unos segundos y actualiza.");
+      }
+    };
+
+    void verifyPayment();
+  }, [sessionIdFromParams]);
+
   useCalendlyEventListener({
     onEventScheduled: async () => {
       await confirmBooking();
@@ -165,6 +245,7 @@ export default function MyTattooClient() {
 
   const handleStartPayment = async () => {
     setErrorMessage(null);
+    setPendingMessage(null);
     setIsPaying(true);
 
     try {
@@ -266,6 +347,11 @@ export default function MyTattooClient() {
           {successMessage && (
             <p className="mt-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
               {successMessage}
+            </p>
+          )}
+          {pendingMessage && (
+            <p className="mt-4 rounded-2xl border border-blue-300/40 bg-blue-500/10 px-4 py-3 text-xs text-blue-200">
+              {pendingMessage}
             </p>
           )}
         </form>
