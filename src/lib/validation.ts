@@ -22,6 +22,7 @@ const optionalNonEmpty = z
   .trim()
   .min(1, "Campo no puede estar vacio.")
   .optional();
+const optionalStringAllowEmpty = z.string().optional().or(z.literal(""));
 const nonEmptyArrayItem = z
   .string()
   .trim()
@@ -68,7 +69,7 @@ export const sendPayloadSchema = z
       .default("application_received"),
     client_name: optionalNonEmpty,
     email: emailSchema,
-    instagram_handle: optionalNonEmpty,
+    instagram_handle: optionalStringAllowEmpty,
     phone_country: optionalNonEmpty,
     phone_number: optionalNonEmpty,
     tattoo_concept: optionalNonEmpty,

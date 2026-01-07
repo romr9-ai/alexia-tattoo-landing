@@ -60,7 +60,7 @@ export default function CalendlyWidget({
   return (
     <InlineWidget
       url={url.toString()}
-      styles={{ height: "650px", minHeight: "650px", width: "100%" }}
+      styles={{ height: "700px", minWidth: "320px", width: "100%" }}
       prefill={{
         email: email ?? undefined,
         firstName,
