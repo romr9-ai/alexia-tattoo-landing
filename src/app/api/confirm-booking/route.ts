@@ -1,31 +1,38 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import {
+  confirmBookingPayloadSchema,
+  getSafeErrorMessage,
+  getZodErrorMessage,
+} from "@/lib/validation";
 
-type ConfirmPayload = {
-  email?: string;
-  booking_code?: string;
-  calendly_event_uri?: string;
-  calendly_invitee_uri?: string;
+const normalizeOptional = (value?: string | null) => {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
 };
-
-const normalize = (value?: string | null) => value?.trim() ?? "";
 
 export async function POST(request: Request) {
   try {
     const url = new URL(request.url);
     const queryEmail = url.searchParams.get("email");
     const queryCode = url.searchParams.get("booking_code");
-    const body = (await request.json().catch(() => ({}))) as ConfirmPayload;
+    const body = await request.json().catch(() => ({}));
+    const payload = confirmBookingPayloadSchema.safeParse({
+      email: body.email ?? queryEmail ?? "",
+      booking_code: body.booking_code ?? queryCode ?? "",
+      calendly_event_uri: normalizeOptional(body.calendly_event_uri),
+      calendly_invitee_uri: normalizeOptional(body.calendly_invitee_uri),
+    });
 
-    const email = normalize(body.email ?? queryEmail).toLowerCase();
-    const bookingCode = normalize(body.booking_code ?? queryCode).toUpperCase();
-
-    if (!email || !bookingCode) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "Email y booking_code son requeridos." },
+        { ok: false, error: getZodErrorMessage(payload.error) },
         { status: 400 }
       );
     }
+
+    const { email, booking_code: bookingCode, calendly_event_uri, calendly_invitee_uri } =
+      payload.data;
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data: reservation, error: lookupError } = await supabaseAdmin
@@ -36,7 +43,10 @@ export async function POST(request: Request) {
 
     if (lookupError || !reservation) {
       return NextResponse.json(
-        { ok: false, error: lookupError?.message ?? "Reserva no encontrada." },
+        {
+          ok: false,
+          error: getSafeErrorMessage(lookupError, "Reserva no encontrada."),
+        },
         { status: 404 }
       );
     }
@@ -57,8 +67,8 @@ export async function POST(request: Request) {
       .update({
         status: "scheduled",
         used_at: new Date().toISOString(),
-        calendly_event_uri: body.calendly_event_uri?.trim() || null,
-        calendly_invitee_uri: body.calendly_invitee_uri?.trim() || null,
+        calendly_event_uri: calendly_event_uri ?? null,
+        calendly_invitee_uri: calendly_invitee_uri ?? null,
         scheduled_at: new Date().toISOString(),
       })
       .eq("id", reservation.id)
@@ -69,7 +79,10 @@ export async function POST(request: Request) {
 
     if (error) {
       return NextResponse.json(
-        { ok: false, error: error.message },
+        {
+          ok: false,
+          error: getSafeErrorMessage(error, "No se pudo confirmar la cita."),
+        },
         { status: 500 }
       );
     }
@@ -83,10 +96,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "No se pudo confirmar la cita.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: getSafeErrorMessage(error, "No se pudo confirmar la cita."),
+      },
+      { status: 500 }
+    );
   }
 }

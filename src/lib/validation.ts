@@ -14,6 +14,19 @@ const bookingCodeSchema = z
   .regex(/^[A-Za-z0-9]{6}$/, "booking_code debe tener 6 caracteres alfanumericos.")
   .transform((value) => value.toUpperCase());
 
+const nonEmptyString = (label: string) =>
+  z.string().trim().min(1, `${label} es requerido.`);
+
+const optionalNonEmpty = z
+  .string()
+  .trim()
+  .min(1, "Campo no puede estar vacio.")
+  .optional();
+const nonEmptyArrayItem = z
+  .string()
+  .trim()
+  .min(1, "Campo no puede estar vacio.");
+
 export const checkoutPayloadSchema = z.object({
   email: emailSchema,
   booking_code: bookingCodeSchema,
@@ -24,5 +37,78 @@ export const myTattooLookupSchema = z.object({
   booking_code: bookingCodeSchema,
 });
 
+export const recoverPayloadSchema = z.object({
+  email: emailSchema,
+});
+
+export const approvePayloadSchema = z.object({
+  applicationId: z.string().trim().min(1, "applicationId es requerido."),
+  size: z
+    .string()
+    .trim()
+    .min(1, "Debes asignar una medida tecnica antes de aprobar"),
+});
+
+export const confirmBookingPayloadSchema = z.object({
+  email: emailSchema,
+  booking_code: bookingCodeSchema,
+  calendly_event_uri: optionalNonEmpty,
+  calendly_invitee_uri: optionalNonEmpty,
+});
+
+export const sendPayloadSchema = z
+  .object({
+    type: z
+      .enum([
+        "application_received",
+        "application_approved",
+        "payment_confirmed",
+        "booking_code_recovery",
+      ])
+      .default("application_received"),
+    client_name: optionalNonEmpty,
+    email: emailSchema,
+    instagram_handle: optionalNonEmpty,
+    phone_country: optionalNonEmpty,
+    phone_number: optionalNonEmpty,
+    tattoo_concept: optionalNonEmpty,
+    body_zone: optionalNonEmpty,
+    size_category: optionalNonEmpty,
+    tattoo_style: optionalNonEmpty,
+    availability_note: optionalNonEmpty,
+    chosen_package: optionalNonEmpty,
+    reference_images: z.array(nonEmptyArrayItem).optional(),
+    booking_code: optionalNonEmpty,
+    portal_link: optionalNonEmpty,
+  })
+  .superRefine((data, ctx) => {
+    if (data.type !== "application_received" && !data.booking_code) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["booking_code"],
+        message: "booking_code es requerido.",
+      });
+    }
+  });
+
+export const checkoutVerifySchema = z.object({
+  session_id: nonEmptyString("session_id"),
+});
+
 export type CheckoutPayload = z.infer<typeof checkoutPayloadSchema>;
 export type MyTattooLookupPayload = z.infer<typeof myTattooLookupSchema>;
+export type RecoverPayload = z.infer<typeof recoverPayloadSchema>;
+export type ApprovePayload = z.infer<typeof approvePayloadSchema>;
+export type ConfirmBookingPayload = z.infer<typeof confirmBookingPayloadSchema>;
+export type SendPayload = z.infer<typeof sendPayloadSchema>;
+export type CheckoutVerifyPayload = z.infer<typeof checkoutVerifySchema>;
+
+export const getZodErrorMessage = (error: z.ZodError) =>
+  error.issues[0]?.message ?? "Datos invalidos.";
+
+export const getSafeErrorMessage = (error: unknown, fallback: string) => {
+  if (process.env.NODE_ENV === "production") {
+    return fallback;
+  }
+  return error instanceof Error ? error.message : fallback;
+};

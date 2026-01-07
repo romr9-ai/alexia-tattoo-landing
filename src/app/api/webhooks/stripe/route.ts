@@ -65,6 +65,10 @@ export async function POST(request: Request) {
     const paymentIntentId =
       typeof session.payment_intent === "string" ? session.payment_intent : undefined;
     const bookingCode = session.metadata?.booking_code?.trim().toUpperCase();
+    const customerEmail =
+      session.customer_details?.email?.trim().toLowerCase() ??
+      session.customer_email?.trim().toLowerCase();
+    const customerName = session.customer_details?.name?.trim() || "Hola";
 
     const supabaseAdmin = getSupabaseAdmin();
 
@@ -135,36 +139,43 @@ export async function POST(request: Request) {
         }
       }
 
-      if (reservation?.application_id && reservation.booking_code) {
-        const { data: application, error: applicationLookupError } = await supabaseAdmin
-          .from("applications")
-          .select("email, client_name")
-          .eq("id", reservation.application_id)
-          .maybeSingle();
-
-        if (applicationLookupError) {
-          console.error(
-            "Stripe webhook payment email lookup failed:",
-            applicationLookupError.message
-          );
-        } else if (application?.email) {
-          const portalLink = `${baseUrl}/my-tattoo?booking_code=${encodeURIComponent(
-            reservation.booking_code
-          )}&email=${encodeURIComponent(application.email)}`;
-
-          try {
-            await sendEmail({
-              type: "payment_confirmed",
-              client_name: application.client_name?.trim() || "Hola",
-              email: application.email,
-              booking_code: reservation.booking_code,
-              portal_link: portalLink,
-            });
-          } catch (emailError) {
-            const message =
-              emailError instanceof Error ? emailError.message : String(emailError);
-            console.error("Stripe webhook payment email failed:", message);
+      const resolvedBookingCode =
+        bookingCode ||
+        reservation?.booking_code ||
+        (await (async () => {
+          if (clientReferenceId) {
+            const { data: reservationLookup } = await supabaseAdmin
+              .from("reservations")
+              .select("booking_code")
+              .eq("id", clientReferenceId)
+              .maybeSingle();
+            return reservationLookup?.booking_code?.trim().toUpperCase();
           }
+          const { data: reservationLookup } = await supabaseAdmin
+            .from("reservations")
+            .select("booking_code")
+            .eq("stripe_session_id", sessionId)
+            .maybeSingle();
+          return reservationLookup?.booking_code?.trim().toUpperCase();
+        })());
+
+      if (customerEmail && resolvedBookingCode) {
+        const portalLink = `${baseUrl}/my-tattoo?email=${encodeURIComponent(
+          customerEmail
+        )}&booking_code=${encodeURIComponent(resolvedBookingCode)}`;
+
+        try {
+          await sendEmail({
+            type: "payment_confirmed",
+            client_name: customerName,
+            email: customerEmail,
+            booking_code: resolvedBookingCode,
+            portal_link: portalLink,
+          });
+        } catch (emailError) {
+          const message =
+            emailError instanceof Error ? emailError.message : String(emailError);
+          console.error("Stripe webhook payment email failed:", message);
         }
       }
       console.log("Stripe webhook update reservation: ok.", {

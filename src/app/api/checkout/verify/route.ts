@@ -1,6 +1,11 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import {
+  checkoutVerifySchema,
+  getSafeErrorMessage,
+  getZodErrorMessage,
+} from "@/lib/validation";
 
 export const runtime = "nodejs";
 
@@ -15,14 +20,18 @@ const requireEnv = (name: string) => {
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const sessionId = searchParams.get("session_id")?.trim();
+    const payload = checkoutVerifySchema.safeParse({
+      session_id: searchParams.get("session_id") ?? "",
+    });
 
-    if (!sessionId) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "session_id es requerido." },
+        { ok: false, error: getZodErrorMessage(payload.error) },
         { status: 400 }
       );
     }
+
+    const { session_id: sessionId } = payload.data;
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin
@@ -33,7 +42,10 @@ export async function GET(request: Request) {
 
     if (error || !data) {
       return NextResponse.json(
-        { ok: false, error: error?.message ?? "Reserva no encontrada." },
+        {
+          ok: false,
+          error: getSafeErrorMessage(error, "Reserva no encontrada."),
+        },
         { status: 404 }
       );
     }
@@ -70,7 +82,10 @@ export async function GET(request: Request) {
 
         if (updateError || !updatedReservation) {
           return NextResponse.json(
-            { ok: false, error: updateError?.message ?? "No se pudo actualizar." },
+            {
+              ok: false,
+              error: getSafeErrorMessage(updateError, "No se pudo actualizar."),
+            },
             { status: 500 }
           );
         }
@@ -97,10 +112,12 @@ export async function GET(request: Request) {
       },
     });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "No se pudo verificar el pago.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: getSafeErrorMessage(error, "No se pudo verificar el pago."),
+      },
+      { status: 500 }
+    );
   }
 }

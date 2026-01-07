@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-
-type RecoverPayload = {
-  email?: string;
-};
+import {
+  getSafeErrorMessage,
+  getZodErrorMessage,
+  recoverPayloadSchema,
+} from "@/lib/validation";
 
 const baseUrl =
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -32,15 +33,17 @@ const sendEmail = async (payload: {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as RecoverPayload;
-    const email = body.email?.trim().toLowerCase();
+    const body = await request.json();
+    const payload = recoverPayloadSchema.safeParse(body);
 
-    if (!email) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "Email es requerido." },
+        { ok: false, error: getZodErrorMessage(payload.error) },
         { status: 400 }
       );
     }
+
+    const { email } = payload.data;
 
     const supabaseAdmin = getSupabaseAdmin();
     const { data: application, error: applicationError } = await supabaseAdmin
@@ -53,7 +56,13 @@ export async function POST(request: Request) {
 
     if (applicationError || !application) {
       return NextResponse.json(
-        { ok: false, error: "No encontramos una solicitud con ese correo." },
+        {
+          ok: false,
+          error: getSafeErrorMessage(
+            applicationError,
+            "No encontramos una solicitud con ese correo."
+          ),
+        },
         { status: 404 }
       );
     }
@@ -68,7 +77,13 @@ export async function POST(request: Request) {
 
     if (reservationError || !reservation?.booking_code) {
       return NextResponse.json(
-        { ok: false, error: "No encontramos un codigo de reservacion." },
+        {
+          ok: false,
+          error: getSafeErrorMessage(
+            reservationError,
+            "No encontramos un codigo de reservacion."
+          ),
+        },
         { status: 404 }
       );
     }
@@ -89,10 +104,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "No se pudo recuperar el codigo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: getSafeErrorMessage(error, "No se pudo recuperar el codigo."),
+      },
+      { status: 500 }
+    );
   }
 }

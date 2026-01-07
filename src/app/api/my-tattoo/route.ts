@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-import { myTattooLookupSchema } from "@/lib/validation";
+import {
+  getSafeErrorMessage,
+  getZodErrorMessage,
+  myTattooLookupSchema,
+} from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
@@ -9,7 +13,7 @@ export async function POST(request: Request) {
 
     if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: payload.error.issues[0]?.message ?? "Datos invalidos." },
+        { ok: false, error: getZodErrorMessage(payload.error) },
         { status: 400 }
       );
     }
@@ -27,7 +31,10 @@ export async function POST(request: Request) {
 
     if (error || !data) {
       return NextResponse.json(
-        { ok: false, error: error?.message ?? "Reserva no encontrada." },
+        {
+          ok: false,
+          error: getSafeErrorMessage(error, "Reserva no encontrada."),
+        },
         { status: 404 }
       );
     }
@@ -58,8 +65,15 @@ export async function POST(request: Request) {
       },
     });
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "No se pudo consultar la solicitud.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: getSafeErrorMessage(
+          error,
+          "No se pudo consultar la solicitud."
+        ),
+      },
+      { status: 500 }
+    );
   }
 }

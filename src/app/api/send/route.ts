@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { createClient } from "@supabase/supabase-js";
+import {
+  SendPayload,
+  getSafeErrorMessage,
+  getZodErrorMessage,
+  sendPayloadSchema,
+} from "@/lib/validation";
 
 type FormPayload = {
   client_name?: string;
@@ -15,18 +21,6 @@ type FormPayload = {
   availability_note?: string;
   chosen_package?: string;
   reference_images?: string[];
-};
-
-type SendType =
-  | "application_received"
-  | "application_approved"
-  | "payment_confirmed"
-  | "booking_code_recovery";
-
-type SendPayload = FormPayload & {
-  type?: SendType;
-  booking_code?: string;
-  portal_link?: string;
 };
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -247,20 +241,38 @@ export async function POST(request: Request) {
       );
     }
 
-    const data = (await request.json()) as SendPayload;
-    const type = data.type ?? "application_received";
-    const clientName = safeValue(data.client_name);
-    const clientEmail = data.email?.trim();
+    const body = await request.json();
+    const payload = sendPayloadSchema.safeParse(body);
 
-    if (!clientEmail) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "Email del cliente es requerido." },
+        { ok: false, error: getZodErrorMessage(payload.error) },
         { status: 400 }
       );
     }
 
+    const data: SendPayload = payload.data;
+    const type = data.type ?? "application_received";
+    const clientName = safeValue(data.client_name);
+    const clientEmail = data.email;
+
     if (type === "application_received") {
-      await insertApplication(data);
+      const applicationPayload: FormPayload = {
+        client_name: data.client_name,
+        email: data.email,
+        instagram_handle: data.instagram_handle,
+        phone_country: data.phone_country,
+        phone_number: data.phone_number,
+        tattoo_concept: data.tattoo_concept,
+        body_zone: data.body_zone,
+        size_category: data.size_category,
+        tattoo_style: data.tattoo_style,
+        availability_note: data.availability_note,
+        chosen_package: data.chosen_package,
+        reference_images: data.reference_images,
+      };
+
+      await insertApplication(applicationPayload);
 
       await resend.emails.send({
         from: "Lidia Ipsum <hola@lidiaipsum.com>",
@@ -345,10 +357,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "No se pudo enviar el correo.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: getSafeErrorMessage(error, "No se pudo enviar el correo."),
+      },
+      { status: 500 }
+    );
   }
 }

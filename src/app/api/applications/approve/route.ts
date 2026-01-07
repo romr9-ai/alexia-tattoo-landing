@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "../../../../lib/supabaseServer";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-
-type ApprovalPayload = {
-  applicationId?: string;
-  size?: string;
-};
+import {
+  approvePayloadSchema,
+  getSafeErrorMessage,
+  getZodErrorMessage,
+} from "@/lib/validation";
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
 
@@ -65,26 +65,17 @@ export async function POST(request: Request) {
     }
 
     const supabaseAdmin = getSupabaseAdmin();
-    const body = (await request.json()) as ApprovalPayload;
-    const applicationId = body.applicationId?.trim();
-    const size = body.size?.trim();
+    const body = await request.json();
+    const payload = approvePayloadSchema.safeParse(body);
 
-    if (!applicationId) {
+    if (!payload.success) {
       return NextResponse.json(
-        { ok: false, error: "applicationId es requerido." },
+        { ok: false, error: getZodErrorMessage(payload.error) },
         { status: 400 }
       );
     }
 
-    if (!size) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "Debes asignar una medida tecnica antes de aprobar",
-        },
-        { status: 400 }
-      );
-    }
+    const { applicationId, size } = payload.data;
 
     const { data, error } = await supabaseAdmin
       .from("applications")
@@ -95,7 +86,10 @@ export async function POST(request: Request) {
 
     if (error) {
       return NextResponse.json(
-        { ok: false, error: error.message },
+        {
+          ok: false,
+          error: getSafeErrorMessage(error, "No se pudo aprobar la solicitud."),
+        },
         { status: 500 }
       );
     }
@@ -170,7 +164,13 @@ export async function POST(request: Request) {
 
     if (reservationLookupError) {
       return NextResponse.json(
-        { ok: false, error: reservationLookupError.message },
+        {
+          ok: false,
+          error: getSafeErrorMessage(
+            reservationLookupError,
+            "No se pudo generar el booking_code."
+          ),
+        },
         { status: 500 }
       );
     }
@@ -191,10 +191,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "No se pudo aprobar la solicitud.";
-    return NextResponse.json({ ok: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: getSafeErrorMessage(error, "No se pudo aprobar la solicitud."),
+      },
+      { status: 500 }
+    );
   }
 }

@@ -42,6 +42,7 @@ export default function MyTattooClient() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPaying, setIsPaying] = useState(false);
   const [isRecovering, setIsRecovering] = useState(false);
+  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
@@ -214,11 +215,13 @@ export default function MyTattooClient() {
     }
 
     const verifyPayment = async () => {
+      setIsVerifyingPayment(true);
       const response = await fetch(
         `/api/checkout/verify?session_id=${encodeURIComponent(sessionIdFromParams)}`
       );
 
       if (!response.ok) {
+        setIsVerifyingPayment(false);
         return;
       }
 
@@ -228,6 +231,7 @@ export default function MyTattooClient() {
       };
 
       if (!payload.ok || !payload.data?.status) {
+        setIsVerifyingPayment(false);
         return;
       }
 
@@ -251,6 +255,7 @@ export default function MyTattooClient() {
       } else if (payload.data.status === "checkout_created") {
         setPendingMessage("Pago en proceso. Espera unos segundos y actualiza.");
       }
+      setIsVerifyingPayment(false);
     };
 
     void verifyPayment();
@@ -408,6 +413,12 @@ export default function MyTattooClient() {
             <p className="mt-4 rounded-2xl border border-blue-300/40 bg-blue-500/10 px-4 py-3 text-xs text-blue-200">
               {pendingMessage}
             </p>
+          )}
+          {isVerifyingPayment && (
+            <div className="mt-4 flex items-center gap-3 rounded-2xl border border-white/20 bg-white/5 px-4 py-3 text-xs text-white/80">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white/80" />
+              Sincronizando con Stripe...
+            </div>
           )}
           {recoveryMessage && (
             <p className="mt-4 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
