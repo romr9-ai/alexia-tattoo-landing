@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useCalendlyEventListener } from "react-calendly";
 import CalendlyWidget from "@/components/CalendlyWidget";
 
 type ApplicationRow = {
@@ -59,10 +58,10 @@ export default function MyTattooClient() {
       if (!cleanedEmail || !bookingCode) {
         return;
       }
-      if (!reservation || reservation.status !== "paid") {
+      if (reservation?.used_at || reservation?.status === "scheduled") {
         return;
       }
-      if (reservation.used_at) {
+      if (reservation && reservation.status !== "paid") {
         return;
       }
 
@@ -79,9 +78,14 @@ export default function MyTattooClient() {
         setSuccessMessage(
           "Cita confirmada! Tu espacio ha sido reservado. Revisa tu correo."
         );
+        try {
+          await fetchReservation(cleanedEmail, bookingCode);
+        } catch {
+          // Ignore fetch errors; local state update already happened when available.
+        }
       }
     },
-    [code, email, reservation]
+    [code, email, reservation, fetchReservation]
   );
 
   const hasCalendlyParams = useMemo(() => {
@@ -264,11 +268,24 @@ export default function MyTattooClient() {
     void verifyPayment();
   }, [sessionIdFromParams, searchParams, fetchReservation]);
 
-  useCalendlyEventListener({
-    onEventScheduled: async () => {
-      await confirmBooking();
-    },
-  });
+  const handleCalendlyScheduled = useCallback(async () => {
+    const cleanedEmail = email.trim().toLowerCase();
+    const bookingCode = code.trim().toUpperCase();
+
+    if (!cleanedEmail || !bookingCode) {
+      return;
+    }
+
+    try {
+      await confirmBooking({ email: cleanedEmail, bookingCode });
+    } finally {
+      try {
+        await fetchReservation(cleanedEmail, bookingCode);
+      } catch {
+        // Ignore refetch errors; confirmBooking updates local state when possible.
+      }
+    }
+  }, [email, code, confirmBooking, fetchReservation]);
 
   const handleRecoverCode = async () => {
     const cleanedEmail = email.trim().toLowerCase();
@@ -499,10 +516,10 @@ export default function MyTattooClient() {
               )}
 
             {reservation?.status === "scheduled" && (
-              <div className="mt-6 space-y-4">
-                <p className="text-sm text-white/70">
-                  Cita agendada! Ya hemos recibido tu reservacion. Revisa tu
-                  correo para los detalles de la fecha.
+              <div className="mt-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
+                <p className="font-medium text-emerald-400">Cita confirmada!</p>
+                <p className="mt-1 text-sm text-white/70">
+                  Ya tenemos tu fecha reservada. Te enviamos los detalles a tu correo.
                 </p>
               </div>
             )}
@@ -523,6 +540,7 @@ export default function MyTattooClient() {
                         ? application.assigned_size
                         : "small"
                     }
+                    onEventScheduled={handleCalendlyScheduled}
                   />
                 </div>
               </div>

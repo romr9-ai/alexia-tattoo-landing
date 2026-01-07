@@ -95,6 +95,14 @@ export const checkoutVerifySchema = z.object({
   session_id: nonEmptyString("session_id"),
 });
 
+export const calendlyWebhookSchema = z.object({
+  event: nonEmptyString("event"),
+  payload: z.object({
+    email: emailSchema,
+    scheduled_start_time: z.string().trim().min(1).optional(),
+  }),
+});
+
 export type CheckoutPayload = z.infer<typeof checkoutPayloadSchema>;
 export type MyTattooLookupPayload = z.infer<typeof myTattooLookupSchema>;
 export type RecoverPayload = z.infer<typeof recoverPayloadSchema>;
@@ -102,6 +110,7 @@ export type ApprovePayload = z.infer<typeof approvePayloadSchema>;
 export type ConfirmBookingPayload = z.infer<typeof confirmBookingPayloadSchema>;
 export type SendPayload = z.infer<typeof sendPayloadSchema>;
 export type CheckoutVerifyPayload = z.infer<typeof checkoutVerifySchema>;
+export type CalendlyWebhookPayload = z.infer<typeof calendlyWebhookSchema>;
 
 export const getZodErrorMessage = (error: z.ZodError) =>
   error.issues[0]?.message ?? "Datos invalidos.";
