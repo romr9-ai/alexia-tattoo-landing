@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const supabaseAdmin = getSupabaseAdmin();
     const { data, error } = await supabaseAdmin
       .from("applications")
-      .select("client_name, email, status, assigned_size, appointment_booked")
+      .select("id, client_name, email, status, assigned_size, appointment_booked")
       .eq("email", email)
       .eq("booking_code", bookingCode)
       .single();

@@ -41,15 +41,43 @@ export async function POST(request: Request) {
     const supabaseAdmin = getSupabaseAdmin();
 
     if (clientReferenceId) {
-      await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from("applications")
         .update({ status: "paid", session_id: sessionId })
-        .eq("id", clientReferenceId);
+        .eq("id", clientReferenceId)
+        .select("id");
+
+      if (error) {
+        console.error("Stripe webhook update by id failed:", error.message);
+      } else if (!data || data.length === 0) {
+        console.error("Stripe webhook update by id: no rows updated.", {
+          clientReferenceId,
+        });
+      } else {
+        console.log("Stripe webhook update by id: ok.", {
+          clientReferenceId,
+          updated: data.length,
+        });
+      }
     } else if (customerEmail) {
-      await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from("applications")
         .update({ status: "paid", session_id: sessionId })
-        .eq("email", customerEmail);
+        .eq("email", customerEmail)
+        .select("id");
+
+      if (error) {
+        console.error("Stripe webhook update by email failed:", error.message);
+      } else if (!data || data.length === 0) {
+        console.error("Stripe webhook update by email: no rows updated.", {
+          customerEmail,
+        });
+      } else {
+        console.log("Stripe webhook update by email: ok.", {
+          customerEmail,
+          updated: data.length,
+        });
+      }
     }
   }
 

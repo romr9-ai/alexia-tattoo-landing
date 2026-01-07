@@ -7,6 +7,7 @@ import CalendlyWidget from "@/components/CalendlyWidget";
 const DEPOSIT_LINK = "https://buy.stripe.com/test_dRm3cufPSajK8JAaTOaEE00";
 
 type ApplicationRow = {
+  id: string;
   client_name: string | null;
   email: string | null;
   status: "pending" | "approved" | "paid" | null;
@@ -220,7 +221,7 @@ export default function MyTattooClient() {
                   anticipo para desbloquear el calendario de citas.
                 </p>
                 <a
-                  href={DEPOSIT_LINK}
+                  href={`${DEPOSIT_LINK}?client_reference_id=${application.id}`}
                   className="inline-flex items-center rounded-full bg-emerald-400/90 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 transition hover:bg-emerald-300"
                 >
                   Pagar anticipo
