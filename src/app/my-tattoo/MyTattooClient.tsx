@@ -225,17 +225,29 @@ export default function MyTattooClient() {
       }
 
       if (payload.data.status === "paid") {
-        setReservation((prev) =>
-          prev ? { ...prev, status: "paid" } : prev
-        );
         setPendingMessage(null);
+        const emailFromParams = (searchParams.get("email") ?? "").trim().toLowerCase();
+        const codeFromParams = (searchParams.get("booking_code") ?? "")
+          .trim()
+          .toUpperCase();
+
+        if (emailFromParams && codeFromParams) {
+          try {
+            await fetchReservation(emailFromParams, codeFromParams);
+            return;
+          } catch {
+            // Fall back to a local state update if the reload fails.
+          }
+        }
+
+        setReservation((prev) => (prev ? { ...prev, status: "paid" } : prev));
       } else if (payload.data.status === "checkout_created") {
         setPendingMessage("Pago en proceso. Espera unos segundos y actualiza.");
       }
     };
 
     void verifyPayment();
-  }, [sessionIdFromParams]);
+  }, [sessionIdFromParams, searchParams, fetchReservation]);
 
   useCalendlyEventListener({
     onEventScheduled: async () => {
