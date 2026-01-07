@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 const requireEnv = (name: string) => {
   const value = process.env[name];
@@ -36,18 +36,19 @@ export async function POST(request: Request) {
     const session = event.data.object as Stripe.Checkout.Session;
     const clientReferenceId = session.client_reference_id?.trim();
     const customerEmail = session.customer_details?.email?.trim();
+    const sessionId = session.id;
 
-    const supabase = await createSupabaseServerClient();
+    const supabaseAdmin = getSupabaseAdmin();
 
     if (clientReferenceId) {
-      await supabase
+      await supabaseAdmin
         .from("applications")
-        .update({ status: "paid" })
+        .update({ status: "paid", session_id: sessionId })
         .eq("id", clientReferenceId);
     } else if (customerEmail) {
-      await supabase
+      await supabaseAdmin
         .from("applications")
-        .update({ status: "paid" })
+        .update({ status: "paid", session_id: sessionId })
         .eq("email", customerEmail);
     }
   }
