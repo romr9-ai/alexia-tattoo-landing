@@ -216,46 +216,49 @@ export default function MyTattooClient() {
 
     const verifyPayment = async () => {
       setIsVerifyingPayment(true);
-      const response = await fetch(
-        `/api/checkout/verify?session_id=${encodeURIComponent(sessionIdFromParams)}`
-      );
+      try {
+        const response = await fetch(
+          `/api/checkout/verify?session_id=${encodeURIComponent(sessionIdFromParams)}`
+        );
 
-      if (!response.ok) {
-        setIsVerifyingPayment(false);
-        return;
-      }
-
-      const payload = (await response.json()) as {
-        ok: boolean;
-        data?: { status?: ReservationRow["status"] };
-      };
-
-      if (!payload.ok || !payload.data?.status) {
-        setIsVerifyingPayment(false);
-        return;
-      }
-
-      if (payload.data.status === "paid") {
-        setPendingMessage(null);
-        const emailFromParams = (searchParams.get("email") ?? "").trim().toLowerCase();
-        const codeFromParams = (searchParams.get("booking_code") ?? "")
-          .trim()
-          .toUpperCase();
-
-        if (emailFromParams && codeFromParams) {
-          try {
-            await fetchReservation(emailFromParams, codeFromParams);
-            return;
-          } catch {
-            // Fall back to a local state update if the reload fails.
-          }
+        if (!response.ok) {
+          return;
         }
 
-        setReservation((prev) => (prev ? { ...prev, status: "paid" } : prev));
-      } else if (payload.data.status === "checkout_created") {
-        setPendingMessage("Pago en proceso. Espera unos segundos y actualiza.");
+        const payload = (await response.json()) as {
+          ok: boolean;
+          data?: { status?: ReservationRow["status"] };
+        };
+
+        if (!payload.ok || !payload.data?.status) {
+          return;
+        }
+
+        if (payload.data.status === "paid") {
+          setPendingMessage(null);
+          const emailFromParams = (searchParams.get("email") ?? "")
+            .trim()
+            .toLowerCase();
+          const codeFromParams = (searchParams.get("booking_code") ?? "")
+            .trim()
+            .toUpperCase();
+
+          if (emailFromParams && codeFromParams) {
+            try {
+              await fetchReservation(emailFromParams, codeFromParams);
+              return;
+            } catch {
+              // Fall back to a local state update if the reload fails.
+            }
+          }
+
+          setReservation((prev) => (prev ? { ...prev, status: "paid" } : prev));
+        } else if (payload.data.status === "checkout_created") {
+          setPendingMessage("Pago en proceso. Espera unos segundos y actualiza.");
+        }
+      } finally {
+        setIsVerifyingPayment(false);
       }
-      setIsVerifyingPayment(false);
     };
 
     void verifyPayment();
