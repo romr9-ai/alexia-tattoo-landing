@@ -113,6 +113,46 @@ export async function POST(request: Request) {
         reservationId: reservation?.id,
       });
     }
+  } else if (event.type === "checkout.session.expired") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const clientReferenceId = session.client_reference_id?.trim();
+    const sessionId = session.id;
+
+    const supabaseAdmin = getSupabaseAdmin();
+
+    const resetReservation = async () => {
+      if (clientReferenceId) {
+        return supabaseAdmin
+          .from("reservations")
+          .update({ status: "pending" })
+          .eq("id", clientReferenceId)
+          .eq("status", "checkout_created")
+          .select("id");
+      }
+
+      return supabaseAdmin
+        .from("reservations")
+        .update({ status: "pending" })
+        .eq("stripe_session_id", sessionId)
+        .eq("status", "checkout_created")
+        .select("id");
+    };
+
+    const { data, error } = await resetReservation();
+
+    if (error) {
+      console.error("Stripe webhook expire reset failed:", error.message);
+    } else if (!data || data.length === 0) {
+      console.error("Stripe webhook expire reset: no rows updated.", {
+        clientReferenceId,
+        sessionId,
+      });
+    } else {
+      const reservation = Array.isArray(data) ? data[0] : data;
+      console.log("Stripe webhook expire reset: ok.", {
+        reservationId: reservation?.id,
+      });
+    }
   }
 
   return NextResponse.json({ ok: true });
