@@ -12,6 +12,31 @@ const requireEnv = (name: string) => {
   return value;
 };
 
+const baseUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://www.lidiaipsum.com"
+    : "http://localhost:3000");
+
+const sendEmail = async (payload: {
+  type: "payment_confirmed";
+  client_name: string;
+  email: string;
+  booking_code: string;
+  portal_link?: string;
+}) => {
+  const response = await fetch(`${baseUrl}/api/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Error ${response.status} enviando correo: ${errorBody}`);
+  }
+};
+
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
 
@@ -56,7 +81,7 @@ export async function POST(request: Request) {
           })
           .eq("id", clientReferenceId)
           .in("status", ["pending", "checkout_created"])
-          .select("id, application_id");
+          .select("id, application_id, booking_code");
       }
 
       if (bookingCode) {
@@ -71,7 +96,7 @@ export async function POST(request: Request) {
           })
           .eq("booking_code", bookingCode)
           .in("status", ["pending", "checkout_created"])
-          .select("id, application_id");
+          .select("id, application_id, booking_code");
       }
 
       return supabaseAdmin
@@ -85,7 +110,7 @@ export async function POST(request: Request) {
         })
         .eq("stripe_session_id", sessionId)
         .in("status", ["pending", "checkout_created"])
-        .select("id, application_id");
+        .select("id, application_id, booking_code");
     };
 
     const { data, error } = await updateReservation();
@@ -107,6 +132,39 @@ export async function POST(request: Request) {
           .eq("status", "approved");
         if (applicationError) {
           console.error("Stripe webhook update application failed:", applicationError.message);
+        }
+      }
+
+      if (reservation?.application_id && reservation.booking_code) {
+        const { data: application, error: applicationLookupError } = await supabaseAdmin
+          .from("applications")
+          .select("email, client_name")
+          .eq("id", reservation.application_id)
+          .maybeSingle();
+
+        if (applicationLookupError) {
+          console.error(
+            "Stripe webhook payment email lookup failed:",
+            applicationLookupError.message
+          );
+        } else if (application?.email) {
+          const portalLink = `${baseUrl}/my-tattoo?booking_code=${encodeURIComponent(
+            reservation.booking_code
+          )}&email=${encodeURIComponent(application.email)}`;
+
+          try {
+            await sendEmail({
+              type: "payment_confirmed",
+              client_name: application.client_name?.trim() || "Hola",
+              email: application.email,
+              booking_code: reservation.booking_code,
+              portal_link: portalLink,
+            });
+          } catch (emailError) {
+            const message =
+              emailError instanceof Error ? emailError.message : String(emailError);
+            console.error("Stripe webhook payment email failed:", message);
+          }
         }
       }
       console.log("Stripe webhook update reservation: ok.", {

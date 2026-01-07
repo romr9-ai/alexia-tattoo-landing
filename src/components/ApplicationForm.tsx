@@ -11,8 +11,6 @@ import {
   ImagePlus,
   Send,
 } from "lucide-react";
-import { supabase } from "../lib/supabase";
-
 type FormState = {
   client_name: string;
   email: string;
@@ -240,33 +238,20 @@ export default function ApplicationForm() {
     setSuccessMessage(null);
 
     try {
-      const { error } = await supabase.from("applications").insert({
-        ...formData,
-        reference_images: referenceImages,
+      const response = await fetch("/api/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          reference_images: referenceImages,
+        }),
       });
 
-      if (error) {
-        throw error;
-      }
-
-      try {
-        const response = await fetch("/api/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...formData,
-            reference_images: referenceImages,
-          }),
-        });
-
-        if (!response.ok) {
-          const errorBody = await response.text();
-          throw new Error(
-            `Error ${response.status} enviando correo: ${errorBody}`
-          );
-        }
-      } catch (fetchError) {
-        console.error("Error enviando correo:", fetchError);
+      if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(
+          `Error ${response.status} enviando correo: ${errorBody}`
+        );
       }
 
       setSuccessMessage("Tu proyecto ha sido enviado.");

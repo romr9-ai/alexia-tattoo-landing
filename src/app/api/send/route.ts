@@ -17,6 +17,17 @@ type FormPayload = {
   reference_images?: string[];
 };
 
+type SendType =
+  | "application_received"
+  | "application_approved"
+  | "payment_confirmed";
+
+type SendPayload = FormPayload & {
+  type?: SendType;
+  booking_code?: string;
+  portal_link?: string;
+};
+
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -29,6 +40,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 const safeValue = (value?: string) => value?.trim() || "No especificado";
+
+const baseUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://www.lidiaipsum.com"
+    : "http://localhost:3000");
+
+const defaultPortalLink = `${baseUrl}/my-tattoo`;
 
 const sizeCategoryLabels: Record<string, string> = {
   small_1000: "Piezas pequeñas",
@@ -68,6 +87,57 @@ const renderClientEmail = (name: string, concept?: string) => `
       Mientras tanto, si deseas agregar más detalles puedes contestar este correo.
     </p>
     <p style="margin: 24px 0 0;">Con cariño,<br />Lidia Ipsum</p>
+  </div>
+`;
+
+const renderApprovalEmail = (
+  name: string,
+  bookingCode: string,
+  portalLink: string
+) => `
+  <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+    <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
+    <p style="margin: 0 0 12px;">
+      Tu solicitud fue aprobada. Ya puedes realizar el pago del anticipo para
+      desbloquear el calendario.
+    </p>
+    <p style="margin: 0 0 12px; font-weight: 600;">
+      Tu clave de reservacion: ${bookingCode}
+    </p>
+    <p style="margin: 0 0 12px;">
+      Ingresa al portal para continuar:
+    </p>
+    <p style="margin: 0 0 16px;">
+      <a href="${portalLink}" style="color: #111827; font-weight: 600;">
+        Portal de seguimiento
+      </a>
+    </p>
+    <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
+  </div>
+`;
+
+const renderPaymentConfirmedEmail = (
+  name: string,
+  bookingCode: string,
+  portalLink: string
+) => `
+  <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+    <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
+    <p style="margin: 0 0 12px;">
+      Tu pago fue confirmado. Ya puedes agendar tu cita en el calendario.
+    </p>
+    <p style="margin: 0 0 12px; font-weight: 600;">
+      Tu clave de reservacion: ${bookingCode}
+    </p>
+    <p style="margin: 0 0 12px;">
+      Entra al portal y elige tu fecha:
+    </p>
+    <p style="margin: 0 0 16px;">
+      <a href="${portalLink}" style="color: #111827; font-weight: 600;">
+        Portal de seguimiento
+      </a>
+    </p>
+    <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
   </div>
 `;
 
@@ -151,7 +221,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const data = (await request.json()) as FormPayload;
+    const data = (await request.json()) as SendPayload;
+    const type = data.type ?? "application_received";
     const clientName = safeValue(data.client_name);
     const clientEmail = data.email?.trim();
 
@@ -162,22 +233,69 @@ export async function POST(request: Request) {
       );
     }
 
-    await insertApplication(data);
+    if (type === "application_received") {
+      await insertApplication(data);
 
-    await resend.emails.send({
-      from: "Lidia Ipsum <hola@lidiaipsum.com>",
-      to: clientEmail,
-      subject: "Tu solicitud ha sido recibida - Lidia Ipsum",
-      html: renderClientEmail(clientName, data.tattoo_concept),
-    });
+      await resend.emails.send({
+        from: "Lidia Ipsum <hola@lidiaipsum.com>",
+        to: clientEmail,
+        subject: "Tu solicitud ha sido recibida - Lidia Ipsum",
+        html: renderClientEmail(clientName, data.tattoo_concept),
+      });
 
-    await resend.emails.send({
-      from: "Lidia Ipsum <hola@lidiaipsum.com>",
-      to: "hola@lidiaipsum.com",
-      subject: `NUEVA SOLICITUD: ${clientName}`,
-      html: renderLidiaEmail(data),
-      replyTo: clientEmail,
-    });
+      await resend.emails.send({
+        from: "Lidia Ipsum <hola@lidiaipsum.com>",
+        to: "hola@lidiaipsum.com",
+        subject: `NUEVA SOLICITUD: ${clientName}`,
+        html: renderLidiaEmail(data),
+        replyTo: clientEmail,
+      });
+    } else if (type === "application_approved") {
+      const bookingCode = data.booking_code?.trim().toUpperCase();
+      if (!bookingCode) {
+        return NextResponse.json(
+          { ok: false, error: "booking_code es requerido." },
+          { status: 400 }
+        );
+      }
+      const portalLink =
+        data.portal_link?.trim() ||
+        `${defaultPortalLink}?booking_code=${encodeURIComponent(
+          bookingCode
+        )}&email=${encodeURIComponent(clientEmail)}`;
+
+      await resend.emails.send({
+        from: "Lidia Ipsum <hola@lidiaipsum.com>",
+        to: clientEmail,
+        subject: "Aprobado! Ya puedes pagar - Lidia Ipsum",
+        html: renderApprovalEmail(clientName, bookingCode, portalLink),
+      });
+    } else if (type === "payment_confirmed") {
+      const bookingCode = data.booking_code?.trim().toUpperCase();
+      if (!bookingCode) {
+        return NextResponse.json(
+          { ok: false, error: "booking_code es requerido." },
+          { status: 400 }
+        );
+      }
+      const portalLink =
+        data.portal_link?.trim() ||
+        `${defaultPortalLink}?booking_code=${encodeURIComponent(
+          bookingCode
+        )}&email=${encodeURIComponent(clientEmail)}`;
+
+      await resend.emails.send({
+        from: "Lidia Ipsum <hola@lidiaipsum.com>",
+        to: clientEmail,
+        subject: "Pago confirmado - Lidia Ipsum",
+        html: renderPaymentConfirmedEmail(clientName, bookingCode, portalLink),
+      });
+    } else {
+      return NextResponse.json(
+        { ok: false, error: "Tipo de envio no soportado." },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error) {

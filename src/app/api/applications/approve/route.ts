@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
 import { createSupabaseServerClient } from "../../../../lib/supabaseServer";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
@@ -8,45 +7,34 @@ type ApprovalPayload = {
   size?: string;
 };
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
 
 const baseUrl =
-  process.env.NODE_ENV === "production"
-    ? "https://lidiaipsum.com"
-    : "http://localhost:3000";
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://www.lidiaipsum.com"
+    : "http://localhost:3000");
 
 const PORTAL_LINK = `${baseUrl}/my-tattoo`;
 
-const renderApprovalEmail = (
-  name: string,
-  concept?: string,
-  bookingCode?: string,
-  portalLink?: string
-) => `
-  <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
-    <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
-    <p style="margin: 0 0 12px;">
-      ¡Buenas noticias! Tu idea${concept ? ` (${concept})` : ""} ha sido aprobada.
-      Para asegurar tu espacio en la agenda, es necesario realizar un anticipo de
-      $500 MXN (mas un pequeno cargo por servicio de plataforma). Este anticipo se
-      descontara del precio total de tu tatuaje el dia de la cita.
-    </p>
-    <p style="margin: 0 0 12px; font-weight: 600;">
-      Tu Clave de Reservación: ${bookingCode ?? "Pendiente"}
-    </p>
-    <p style="margin: 0 0 12px;">
-      Para continuar con tu reservacion ingresa al portal:
-    </p>
-    <p style="margin: 0 0 16px;">
-      <a href="${portalLink ?? PORTAL_LINK}" style="color: #111827; font-weight: 600;">
-        Portal de seguimiento
-      </a>
-    </p>
-    <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
-  </div>
-`;
+const sendEmail = async (payload: {
+  type: "application_approved";
+  client_name: string;
+  email: string;
+  booking_code: string;
+  portal_link: string;
+}) => {
+  const response = await fetch(`${baseUrl}/api/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Error ${response.status} enviando correo: ${errorBody}`);
+  }
+};
 
 export async function POST(request: Request) {
   try {
@@ -200,16 +188,12 @@ export async function POST(request: Request) {
       bookingCode
     )}&email=${encodeURIComponent(clientEmail)}`;
 
-    await resend.emails.send({
-      from: "Lidia Ipsum <hola@lidiaipsum.com>",
-      to: clientEmail,
-      subject: "¡Buenas noticias! Tu idea ha sido aprobada - Lidia Ipsum",
-      html: renderApprovalEmail(
-        clientName,
-        updatedRow.tattoo_concept ?? undefined,
-        bookingCode,
-        portalLink
-      ),
+    await sendEmail({
+      type: "application_approved",
+      client_name: clientName,
+      email: clientEmail,
+      booking_code: bookingCode,
+      portal_link: portalLink,
     });
 
     return NextResponse.json({ ok: true });

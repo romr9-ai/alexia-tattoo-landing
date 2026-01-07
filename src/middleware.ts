@@ -6,8 +6,10 @@ export async function middleware(request: NextRequest) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
 
   let hasSession = false;
+  let userEmail: string | null = null;
 
   try {
     if (!supabaseUrl || !supabaseAnonKey) {
@@ -36,6 +38,7 @@ export async function middleware(request: NextRequest) {
       } = await supabase.auth.getUser();
 
       hasSession = Boolean(user);
+      userEmail = user?.email?.toLowerCase() ?? null;
     }
   } catch (error) {
     console.error("Supabase middleware error:", error);
@@ -45,7 +48,9 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  if (pathname.startsWith("/login") && hasSession) {
+  const isAdmin = Boolean(adminEmail && userEmail === adminEmail);
+
+  if (pathname.startsWith("/login") && hasSession && isAdmin) {
     const redirectUrl = new URL("/admin/dashboard", request.url);
     const redirectResponse = NextResponse.redirect(redirectUrl);
     response.cookies.getAll().forEach((cookie) =>
@@ -55,7 +60,7 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname.startsWith("/admin")) {
-    if (!hasSession) {
+    if (!hasSession || !isAdmin) {
       const redirectUrl = new URL("/login", request.url);
       const redirectResponse = NextResponse.redirect(redirectUrl);
       response.cookies.getAll().forEach((cookie) =>
