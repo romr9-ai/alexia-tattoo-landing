@@ -44,6 +44,7 @@ const sendEmail = async (payload: {
 
   if (!response.ok) {
     const errorBody = await response.text();
+    console.error("Approval email send failed:", response.status, errorBody);
     throw new Error(`Error ${response.status} enviando correo: ${errorBody}`);
   }
 };
@@ -196,6 +197,13 @@ export async function POST(request: Request) {
           reservationError.code === "23505";
 
         if (!isDuplicate) {
+          if (reservationError) {
+            console.error(
+              "Reservation insert failed:",
+              reservationError.code ?? "unknown",
+              reservationError.message ?? "unknown error"
+            );
+          }
           throw reservationError;
         }
       }
@@ -240,6 +248,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Approve application failed:", message);
     return NextResponse.json(
       {
         ok: false,
