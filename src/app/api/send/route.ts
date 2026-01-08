@@ -99,7 +99,8 @@ const renderApprovalEmail = (portalLink: string, totalPrice: number) => {
       <li>Transparencia: Estos $500 se descuentan íntegramente de tu total.</li>
       <li>
         Saldo restante: Los ${remainingBalance} MXN restantes se liquidarán el día de tu
-        cita, ya sea en efectivo o con tarjeta.
+        cita, ya sea en efectivo o con tarjeta. El anticipo de $500 se descuenta del
+        total final, que se confirma segun el diseño definitivo.
       </li>
     </ul>
     <p style="margin: 0 0 16px;">
@@ -117,7 +118,7 @@ const renderApprovalEmail = (portalLink: string, totalPrice: number) => {
     <p style="margin: 24px 0 0; font-size: 12px; color: #6b7280;">
       Nota: El anticipo asegura el tiempo de diseño y la exclusividad de tu cita,
       por lo que no es reembolsable en caso de inasistencia o cancelación con menos
-      de 48h de anticipación.
+      de 1 a 3 dias habiles de anticipación.
     </p>
   </div>
 `;

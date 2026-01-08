@@ -9,6 +9,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ImagePlus,
+  X,
   Send,
 } from "lucide-react";
 type FormState = {
@@ -117,9 +118,57 @@ export default function ApplicationForm() {
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<keyof FormState, string>>
+  >({});
 
   const uploadPreset = process.env.NEXT_PUBLIC_CLOUDINARY_PRESET;
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneDigitsRequired: Record<FormState["phone_country"], number> = {
+    US: 10,
+    MX: 10,
+  };
+  const isMotionEnabled = !isSubmitting && !isUploading;
+  const inputBaseClass =
+    "w-full rounded-2xl border bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/70 outline-none transition focus:ring-2";
+
+  const getInputClass = (hasError?: boolean) =>
+    `${inputBaseClass} ${
+      hasError
+        ? "border-rose-300/60 focus:border-rose-300 focus:ring-rose-300/30"
+        : "border-white/30 focus:border-white/70 focus:ring-white/40"
+    }`;
+
+  const getFieldError = (
+    field: keyof FormState,
+    value: string,
+    nextCountry?: FormState["phone_country"]
+  ) => {
+    if (field === "client_name") {
+      return value.trim().length > 0 ? "" : "Ingresa tu nombre.";
+    }
+    if (field === "tattoo_concept") {
+      return value.trim().length > 0 ? "" : "Describe tu idea.";
+    }
+    if (field === "email") {
+      if (!value.trim()) {
+        return "El correo es obligatorio.";
+      }
+      return emailPattern.test(value.trim()) ? "" : "Introduce un correo valido.";
+    }
+    if (field === "phone_number") {
+      if (!value.trim()) {
+        return "El numero es obligatorio.";
+      }
+      const digits = value.replace(/\D/g, "");
+      const requiredDigits = phoneDigitsRequired[nextCountry ?? formData.phone_country];
+      return digits.length === requiredDigits
+        ? ""
+        : `El numero debe tener ${requiredDigits} digitos.`;
+    }
+    return "";
+  };
 
   const handleImageUpload = async (
     event: React.ChangeEvent<HTMLInputElement>
@@ -167,12 +216,39 @@ export default function ApplicationForm() {
     }
   };
 
+  const handleRemoveReference = (url: string) => {
+    setReferenceImages((prevImages) => prevImages.filter((image) => image !== url));
+  };
+
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setErrorMessage(null);
+    const fieldName = name as keyof FormState;
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      const error = getFieldError(fieldName, value);
+      if (error) {
+        next[fieldName] = error;
+      } else {
+        delete next[fieldName];
+      }
+      if (fieldName === "phone_country") {
+        const phoneError = getFieldError(
+          "phone_number",
+          formData.phone_number,
+          value as FormState["phone_country"]
+        );
+        if (phoneError) {
+          next.phone_number = phoneError;
+        } else {
+          delete next.phone_number;
+        }
+      }
+      return next;
+    });
   };
 
   const handleSelect = (name: keyof FormState, value: string) => {
@@ -196,8 +272,8 @@ export default function ApplicationForm() {
   const isStepValid = (currentStep: number) => {
     if (currentStep === 1) {
       return (
-        formData.client_name.trim().length > 0 &&
-        formData.tattoo_concept.trim().length > 0
+        !getFieldError("client_name", formData.client_name) &&
+        !getFieldError("tattoo_concept", formData.tattoo_concept)
       );
     }
     if (currentStep === 2) {
@@ -217,8 +293,8 @@ export default function ApplicationForm() {
     }
     if (currentStep === 5) {
       return (
-        formData.email.trim().length > 0 &&
-        formData.phone_number.trim().length > 0
+        !getFieldError("email", formData.email) &&
+        !getFieldError("phone_number", formData.phone_number)
       );
     }
     return true;
@@ -311,9 +387,38 @@ export default function ApplicationForm() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5 }}
     >
-      <div className="flex items-center justify-end text-[11px] uppercase tracking-[0.35em] text-white/80">
+      <div className="flex items-center justify-end text-[11px] uppercase tracking-[0.35em] text-white/90">
         {step > 0 && step < 6 && <span>{`Paso ${step} de 5`}</span>}
       </div>
+      {step > 0 && step < 6 && (
+        <div
+          className="mt-3 flex items-center justify-end gap-2"
+          role="progressbar"
+          aria-label="Progreso del formulario"
+          aria-valuemin={1}
+          aria-valuemax={5}
+          aria-valuenow={step}
+        >
+          {Array.from({ length: 5 }, (_, index) => {
+            const isActive = index + 1 <= step;
+            return (
+              <motion.span
+                key={index}
+                className={`h-1.5 w-6 rounded-full ${
+                  isActive ? "bg-white/80" : "bg-white/20"
+                }`}
+                initial={false}
+                animate={
+                  isMotionEnabled
+                    ? { opacity: isActive ? 1 : 0.35, scale: isActive ? 1 : 0.92 }
+                    : { opacity: isActive ? 1 : 0.35, scale: 1 }
+                }
+                transition={isMotionEnabled ? { duration: 0.35, ease: "easeOut" } : {}}
+              />
+            );
+          })}
+        </div>
+      )}
 
       <form
         onSubmit={handleSubmit}
@@ -331,7 +436,7 @@ export default function ApplicationForm() {
               <div className="w-full text-center pt-4 z-10" />
 
               <div className="flex-grow flex flex-col items-center justify-center z-10">
-                <div className="mb-8 flex flex-nowrap items-center justify-center gap-x-2 whitespace-nowrap text-[10px] sm:text-xs md:text-sm leading-relaxed tracking-wide text-white/70">
+                <div className="mb-8 flex flex-nowrap items-center justify-center gap-x-2 whitespace-nowrap text-[10px] sm:text-xs md:text-sm leading-relaxed tracking-wide text-white/80">
                   <span>Lidia Ipsum</span>
                   <span aria-hidden="true" className="opacity-70">
                     •
@@ -389,7 +494,7 @@ export default function ApplicationForm() {
                   </motion.div>
                 </motion.button>
                 <motion.p
-                  className="mt-3 text-xs uppercase tracking-[0.3em] text-white/70"
+                  className="mt-3 text-xs uppercase tracking-[0.3em] text-white/80"
                   animate={!isAnimatingOut ? { opacity: [0.5, 1, 0.5] } : { opacity: 0 }}
                   transition={{ duration: 3.6, ease: "easeInOut", repeat: Infinity }}
                 >
@@ -424,18 +529,27 @@ export default function ApplicationForm() {
                 Gracias por confiarme tu idea. Solo necesito unos datos para
                 entenderla bien.
               </p>
-              <label className="block space-y-2 text-sm text-white/80">
+              <label className="block space-y-2 text-sm text-white/90">
                 Nombre
                 <input
                   name="client_name"
                   value={formData.client_name}
                   onChange={handleChange}
                   required
-                  className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                  className={getInputClass(Boolean(fieldErrors.client_name))}
                   placeholder="Nombre"
+                  aria-invalid={Boolean(fieldErrors.client_name)}
+                  aria-describedby={
+                    fieldErrors.client_name ? "client-name-error" : undefined
+                  }
                 />
+                {fieldErrors.client_name && (
+                  <span id="client-name-error" className="text-xs text-rose-200">
+                    {fieldErrors.client_name}
+                  </span>
+                )}
               </label>
-              <label className="block space-y-2 text-sm text-white/80">
+              <label className="block space-y-2 text-sm text-white/90">
                 Idea principal
                 <textarea
                   name="tattoo_concept"
@@ -443,9 +557,20 @@ export default function ApplicationForm() {
                   onChange={handleChange}
                   required
                   rows={5}
-                  className="w-full resize-none rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                  className={`${getInputClass(
+                    Boolean(fieldErrors.tattoo_concept)
+                  )} resize-none`}
                   placeholder="Me gustaria tatuarme una amapola..."
+                  aria-invalid={Boolean(fieldErrors.tattoo_concept)}
+                  aria-describedby={
+                    fieldErrors.tattoo_concept ? "tattoo-concept-error" : undefined
+                  }
                 />
+                {fieldErrors.tattoo_concept && (
+                  <span id="tattoo-concept-error" className="text-xs text-rose-200">
+                    {fieldErrors.tattoo_concept}
+                  </span>
+                )}
               </label>
             </motion.div>
           )}
@@ -474,7 +599,7 @@ export default function ApplicationForm() {
                           setSelectedBodyArea(group.label);
                           handleSelect("body_zone", "");
                         }}
-                        className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-left text-xs text-white/80 transition hover:bg-white/20"
+                        className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-left text-xs text-white/90 transition hover:bg-white/20"
                       >
                         {group.label}
                       </button>
@@ -491,7 +616,7 @@ export default function ApplicationForm() {
                         setSelectedBodyArea("");
                         handleSelect("body_zone", "");
                       }}
-                      className="text-xs uppercase tracking-[0.25em] text-white/60 transition hover:text-white"
+                      className="text-xs uppercase tracking-[0.25em] text-white/80 transition hover:text-white"
                     >
                       Cambiar zona
                     </button>
@@ -516,7 +641,7 @@ export default function ApplicationForm() {
                         className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
                           formData.body_zone === option
                             ? "border-white/70 bg-white/30 text-white"
-                            : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
+                          : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
                         }`}
                       >
                         {option}
@@ -551,13 +676,16 @@ export default function ApplicationForm() {
                       className={`rounded-2xl border px-4 py-4 text-left text-xs transition ${
                         formData.size_category === option.value
                           ? "border-white/70 bg-white/30 text-white"
-                          : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
+                          : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
                       }`}
                     >
                       {option.label}
                     </button>
                   ))}
                 </div>
+                <p className="text-xs text-white/80">
+                  El precio final se confirmara una vez que la artista revise tu idea.
+                </p>
               </div>
 
               <div className="space-y-3">
@@ -571,7 +699,7 @@ export default function ApplicationForm() {
                       className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
                         formData.tattoo_style === option
                           ? "border-white/70 bg-white/30 text-white"
-                          : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
+                          : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
                       }`}
                     >
                       {option}
@@ -585,13 +713,13 @@ export default function ApplicationForm() {
                   <ImagePlus className="h-4 w-4" />
                   Adjunta imagenes de referencia
                 </div>
-                <p className="mt-2 text-xs text-white/70">
+                <p className="mt-2 text-xs text-white/85">
                   Inspiran el estilo y la composicion.
                 </p>
 
                 <div className="mt-3 space-y-2">
                   {referenceImages.length >= 6 ? (
-                    <span className="text-xs text-white/70">
+                    <span className="text-xs text-white/85">
                       Máximo de 6 imágenes alcanzado
                     </span>
                   ) : (
@@ -614,20 +742,41 @@ export default function ApplicationForm() {
                     </>
                   )}
                   {isUploading && (
-                    <span className="text-xs text-white/70">Subiendo...</span>
+                    <span className="text-xs text-white/85">Subiendo...</span>
                   )}
                 </div>
 
                 {referenceImages.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-white/80">
-                    {referenceImages.map((url) => (
-                      <span
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <AnimatePresence mode="popLayout">
+                      {referenceImages.map((url) => (
+                        <motion.div
                         key={url}
-                        className="rounded-full border border-white/40 bg-white/20 px-3 py-1"
+                        className="relative h-20 w-20 overflow-hidden rounded-2xl border border-white/20 bg-white/5"
+                        initial={isMotionEnabled ? { opacity: 0, y: 6 } : false}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={isMotionEnabled ? { opacity: 0, y: -4 } : undefined}
+                        transition={
+                          isMotionEnabled ? { duration: 0.25, ease: "easeOut" } : {}
+                        }
+                        layout
                       >
-                        Imagen cargada
-                      </span>
-                    ))}
+                        <img
+                          src={url}
+                          alt="Imagen de referencia"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveReference(url)}
+                          className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white/80 transition hover:text-white"
+                          aria-label="Eliminar imagen"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </motion.div>
+                      ))}
+                    </AnimatePresence>
                   </div>
                 )}
               </div>
@@ -648,7 +797,7 @@ export default function ApplicationForm() {
                 <p className="text-sm text-white/85">
                   Para cuando te gustaria tu cita?
                 </p>
-                <p className="text-xs text-white/60">
+                <p className="text-xs text-white/80">
                   Coloca varias opciones, de preferencia que sea tu dia de
                   descanso laboral.
                 </p>
@@ -658,7 +807,7 @@ export default function ApplicationForm() {
                   onChange={handleChange}
                   required
                   rows={3}
-                  className="w-full resize-none rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                  className="w-full resize-none rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/70 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
                   placeholder="Me gustaria una cita algun sabado de este mes..."
                 />
               </div>
@@ -680,28 +829,39 @@ export default function ApplicationForm() {
                   Dejame tu numero de celular y correo para contactarte.
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <input
-                    name="email"
-                    type="email"
-                    value={formData.email}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
-                    placeholder="correo@ejemplo.com"
-                  />
-                  <input
-                    name="instagram_handle"
-                    value={formData.instagram_handle}
-                    onChange={handleChange}
-                    className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
-                    placeholder="Instagram (Opcional)"
-                  />
+                  <div className="space-y-2">
+                    <input
+                      name="email"
+                      type="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      required
+                      className={getInputClass(Boolean(fieldErrors.email))}
+                      placeholder="correo@ejemplo.com"
+                      aria-invalid={Boolean(fieldErrors.email)}
+                      aria-describedby={fieldErrors.email ? "email-error" : undefined}
+                    />
+                    {fieldErrors.email && (
+                      <p id="email-error" className="text-xs text-rose-200">
+                        {fieldErrors.email}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <input
+                      name="instagram_handle"
+                      value={formData.instagram_handle}
+                      onChange={handleChange}
+                      className={getInputClass(false)}
+                      placeholder="Instagram (Opcional)"
+                    />
+                  </div>
                   <div className="grid gap-3 sm:grid-cols-[140px,1fr]">
                     <select
                       name="phone_country"
                       value={formData.phone_country}
                       onChange={handleChange}
-                      className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                      className={getInputClass(false)}
                     >
                       {phoneCountryOptions.map((option) => (
                         <option
@@ -713,16 +873,27 @@ export default function ApplicationForm() {
                         </option>
                       ))}
                     </select>
-                    <input
-                      name="phone_number"
-                      type="tel"
-                      value={formData.phone_number}
-                      onChange={handleChange}
-                      required
-                      inputMode="tel"
-                      className="w-full rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/60 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
-                      placeholder={phonePlaceholders[formData.phone_country]}
-                    />
+                    <div className="space-y-2">
+                      <input
+                        name="phone_number"
+                        type="tel"
+                        value={formData.phone_number}
+                        onChange={handleChange}
+                        required
+                        inputMode="tel"
+                        className={getInputClass(Boolean(fieldErrors.phone_number))}
+                        placeholder={phonePlaceholders[formData.phone_country]}
+                        aria-invalid={Boolean(fieldErrors.phone_number)}
+                        aria-describedby={
+                          fieldErrors.phone_number ? "phone-number-error" : undefined
+                        }
+                      />
+                      {fieldErrors.phone_number && (
+                        <p id="phone-number-error" className="text-xs text-rose-200">
+                          {fieldErrors.phone_number}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -751,7 +922,7 @@ export default function ApplicationForm() {
                 </h3>
                 <p className="mt-3 text-sm">
                   Lidia revisará tu idea con calma y te enviará una cotización
-                  personalizada. En un plazo máximo de 48h recibirás un correo con
+                  personalizada. En un plazo máximo de 1 a 3 dias habiles recibirás un correo con
                   los siguientes pasos.
                 </p>
                 <p className="mt-4 text-xs text-slate-700">
@@ -804,15 +975,25 @@ export default function ApplicationForm() {
               <ArrowRight className="h-4 w-4" />
             </button>
           ) : (
-            <button
+            <motion.button
               type="button"
               onClick={handleSubmit}
               disabled={isSubmitting}
               className="inline-flex items-center gap-2 rounded-full bg-[linear-gradient(135deg,#6476FF_0%,#CA76FF_100%)] px-6 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-70 font-serif"
+              animate={
+                isMotionEnabled && !isSubmitting
+                  ? { scale: [1, 1.02, 1] }
+                  : { scale: 1 }
+              }
+              transition={
+                isMotionEnabled && !isSubmitting
+                  ? { duration: 1.8, ease: "easeInOut", repeat: Infinity }
+                  : {}
+              }
             >
               <Send className="h-4 w-4" />
               Enviar
-            </button>
+            </motion.button>
           )}
         </div>
       )}

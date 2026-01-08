@@ -537,6 +537,11 @@ export default function MyTattooClient() {
 
             {reservation?.status === "paid" && (
               <div className="mt-6 space-y-4">
+                <p className="text-xs text-white/60">
+                  Elige con calma tu fecha. Una vez confirmada, no podra modificarse
+                  desde el portal. Para casos extraordinarios, puedes contactarnos a
+                  hola@lidiaipsum.com.
+                </p>
                 <p className="text-sm text-white/70">
                   Pago confirmado! Ya puedes elegir tu fecha.
                 </p>
