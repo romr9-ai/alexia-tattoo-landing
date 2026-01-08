@@ -120,7 +120,7 @@ export async function POST(request: Request) {
     if (!updatedRow) {
       const { data: existingApplication, error: lookupError } = await supabaseAdmin
         .from("applications")
-        .select("id, status")
+        .select("id, status, client_name, email, tattoo_concept")
         .eq("id", applicationId)
         .maybeSingle();
 
@@ -141,10 +141,14 @@ export async function POST(request: Request) {
         );
       }
 
-      return NextResponse.json(
-        { ok: false, error: "Solicitud ya fue procesada." },
-        { status: 409 }
-      );
+      if (existingApplication.status !== "approved") {
+        return NextResponse.json(
+          { ok: false, error: "Solicitud ya fue procesada." },
+          { status: 409 }
+        );
+      }
+
+      updatedRow = existingApplication;
     }
 
     const clientEmail = updatedRow.email?.trim();
