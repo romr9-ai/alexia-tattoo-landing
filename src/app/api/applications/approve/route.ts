@@ -28,15 +28,19 @@ const baseUrl =
 
 const PORTAL_LINK = `${baseUrl}/my-tattoo`;
 
-const sendEmail = async (payload: {
-  type: "application_approved";
-  client_name: string;
-  email: string;
-  booking_code: string;
-  portal_link: string;
-  total_price: number;
-}) => {
-  const response = await fetch(`${baseUrl}/api/send`, {
+const sendEmail = async (
+  payload: {
+    type: "application_approved";
+    client_name: string;
+    email: string;
+    booking_code: string;
+    portal_link: string;
+    total_price: number;
+  },
+  origin: string
+) => {
+  const sendUrl = new URL("/api/send", origin).toString();
+  const response = await fetch(sendUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -44,7 +48,13 @@ const sendEmail = async (payload: {
 
   if (!response.ok) {
     const errorBody = await response.text();
-    console.error("Approval email send failed:", response.status, errorBody);
+    console.error(
+      "Approval email send failed:",
+      response.status,
+      errorBody,
+      "url:",
+      sendUrl
+    );
     throw new Error(`Error ${response.status} enviando correo: ${errorBody}`);
   }
 };
@@ -237,14 +247,18 @@ export async function POST(request: Request) {
       bookingCode
     )}&email=${encodeURIComponent(clientEmail)}`;
 
-    await sendEmail({
-      type: "application_approved",
-      client_name: clientName,
-      email: clientEmail,
-      booking_code: bookingCode,
-      portal_link: portalLink,
-      total_price,
-    });
+    const origin = new URL(request.url).origin;
+    await sendEmail(
+      {
+        type: "application_approved",
+        client_name: clientName,
+        email: clientEmail,
+        booking_code: bookingCode,
+        portal_link: portalLink,
+        total_price,
+      },
+      origin
+    );
 
     return NextResponse.json({ ok: true });
   } catch (error) {
