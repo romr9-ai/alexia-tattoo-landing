@@ -78,6 +78,10 @@ export default async function BookingPage(props: BookingPageProps) {
         </div>
 
         <div className="mt-10 w-full max-w-4xl overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-2 shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
+          <p className="px-4 pt-4 text-xs text-white/60">
+            Elige con calma tu fecha. Una vez confirmada, no podra modificarse
+            desde el portal.
+          </p>
           <CalendlyWidget
             name={application.client_name}
             email={application.email}

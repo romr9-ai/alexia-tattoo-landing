@@ -133,7 +133,8 @@ const renderPaymentConfirmedEmail = (
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
     <p style="margin: 0 0 12px;">
-      Tu pago fue confirmado. Ya puedes agendar tu cita en el calendario.
+      Tu anticipo ha sido recibido correctamente. El siguiente paso es seleccionar tu
+      fecha en el calendario para confirmar tu cita.
     </p>
     <p style="margin: 0 0 12px; font-weight: 600;">
       Tu clave de reservacion: ${bookingCode}

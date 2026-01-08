@@ -29,9 +29,9 @@ type ReservationRow = {
 };
 
 const statusLabels: Record<string, string> = {
-  pending: "Pendiente",
-  approved: "Aprobado",
-  paid: "Pagado",
+  pending: "Solicitud en revision",
+  approved: "Solicitud aprobada. Siguiente paso: pagar anticipo",
+  paid: "Anticipo confirmado. Siguiente paso: elegir fecha en el calendario",
 };
 
 export default function MyTattooClient() {
@@ -362,7 +362,7 @@ export default function MyTattooClient() {
     reservation?.status === "scheduled"
       ? "Cita agendada"
       : reservation?.status === "paid"
-        ? "Pagado"
+        ? "Anticipo confirmado. Siguiente paso: elegir fecha en el calendario"
         : statusLabels[application?.status ?? "pending"];
 
   return (
@@ -504,6 +504,11 @@ export default function MyTattooClient() {
                     Tu solicitud ha sido aprobada. Por favor, realiza el pago de tu
                     anticipo para desbloquear el calendario de citas.
                   </p>
+                  <p className="text-xs text-white/60">
+                    Una vez realizado el anticipo, podras elegir tu fecha disponible en
+                    el calendario. Las fechas se muestran en tiempo real segun
+                    disponibilidad.
+                  </p>
                   <button
                     type="button"
                     onClick={handleStartPayment}
@@ -512,6 +517,12 @@ export default function MyTattooClient() {
                   >
                     {isPaying ? "Iniciando pago..." : "Pagar anticipo"}
                   </button>
+                  <a
+                    href="mailto:hola@lidiaipsum.com"
+                    className="text-xs text-white/50 transition hover:text-white/70"
+                  >
+                    ?Tienes algun problema con el pago? Escribenos.
+                  </a>
                 </div>
               )}
 
