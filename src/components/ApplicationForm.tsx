@@ -65,12 +65,38 @@ const styleOptions = [
   "Crayon style",
 ];
 
-const bodyZoneOptions = [
-  "Antebrazo",
-  "Brazo",
-  "Espalda",
-  "Pecho",
-  "Pierna",
+const bodyZoneGroups = [
+  {
+    label: "Brazo",
+    options: [
+      "Brazo superior",
+      "Brazo superior interno",
+      "Antebrazo exterior",
+      "Antebrazo interno",
+    ],
+  },
+  {
+    label: "Pierna",
+    options: [
+      "Muslo frontal/ pierna",
+      "Muslo atras / pierna",
+      "Espinilla / pierna",
+      "Pantorrilla / pierna",
+      "Toda la pierna",
+    ],
+  },
+  {
+    label: "Torso",
+    options: ["Cadera", "Pecho", "Costillas", "Abdomen"],
+  },
+  {
+    label: "Espalda",
+    options: ["Espalda superior", "Espalda baja", "Toda la espalda"],
+  },
+  {
+    label: "Manos",
+    options: ["Manos"],
+  },
 ];
 
 const packageOptions = [
@@ -435,20 +461,29 @@ export default function ApplicationForm() {
                 <p className="text-sm text-white/85">
                   En que zona te tatuarias?
                 </p>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {bodyZoneOptions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => handleSelect("body_zone", option)}
-                      className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
-                        formData.body_zone === option
-                          ? "border-white/70 bg-white/30 text-white"
-                          : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
-                      }`}
-                    >
-                      {option}
-                    </button>
+                <div className="space-y-4">
+                  {bodyZoneGroups.map((group) => (
+                    <div key={group.label} className="space-y-2">
+                      <p className="text-[11px] uppercase tracking-[0.25em] text-white/50">
+                        {group.label}
+                      </p>
+                      <div className="grid gap-3 md:grid-cols-3">
+                        {group.options.map((option) => (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => handleSelect("body_zone", option)}
+                            className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
+                              formData.body_zone === option
+                                ? "border-white/70 bg-white/30 text-white"
+                                : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
+                            }`}
+                          >
+                            {option}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -476,9 +511,7 @@ export default function ApplicationForm() {
               </div>
 
               <div className="space-y-3">
-                <p className="text-sm text-white/85">
-                  Que estilo te gustaria?
-                </p>
+                <p className="text-sm text-white/85">Que estilo te gustaria?</p>
                 <div className="grid gap-3 md:grid-cols-2">
                   {styleOptions.map((option) => (
                     <button
@@ -594,7 +627,7 @@ export default function ApplicationForm() {
             >
               <div className="space-y-3">
                 <p className="text-sm text-white/85">
-                  Dejame tu numero de cel y correo para contactarte.
+                  Dejame tu numero de celular y correo para contactarte.
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
                   <input
@@ -646,7 +679,7 @@ export default function ApplicationForm() {
 
               <div className="space-y-3">
                 <p className="text-sm text-white/85">
-                  He disenado estos paquetes para que el proceso sea mas sencillo
+                  He disenado estos paquetes para que el proceso sea mas sencillo.
                   Cual se adapta mejor a tu idea?
                 </p>
                 <div className="grid gap-3 md:grid-cols-3">
