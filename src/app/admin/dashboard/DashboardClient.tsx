@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import ApproveButton from "@/components/ApproveButton";
 import { rejectApplication } from "./actions";
 
@@ -19,6 +19,7 @@ type ApplicationRow = {
   reference_images: string[] | null;
   assigned_size: "small" | "medium" | "large" | null;
   status: "pending" | "approved" | "paid" | "rejected" | null;
+  created_at?: string | null;
 };
 
 type DashboardClientProps = {
@@ -48,13 +49,39 @@ export default function DashboardClient({
   applications,
   isHistory,
 }: DashboardClientProps) {
+  const now = new Date();
+  const todayCount = applications.filter((application) => {
+    if (application.status !== "pending" || !application.created_at) {
+      return false;
+    }
+    return new Date(application.created_at).toDateString() === now.toDateString();
+  }).length;
+  const weekCount = applications.filter((application) => {
+    if (application.status !== "pending") {
+      return false;
+    }
+    if (!application.created_at) {
+      return true;
+    }
+    const ageMs = now.getTime() - new Date(application.created_at).getTime();
+    return ageMs / (1000 * 60 * 60 * 24) < 7;
+  }).length;
+
   const [selectedApplication, setSelectedApplication] =
     useState<ApplicationRow | null>(null);
+  const [localNote, setLocalNote] = useState("");
   const [rejectingId, setRejectingId] = useState<string | number | null>(null);
   const [rejectError, setRejectError] = useState<string | null>(null);
+  const [rejectDialogId, setRejectDialogId] = useState<string | number | null>(null);
+  const [rejectReason, setRejectReason] = useState("agenda_llena");
+  const [rejectOtherReason, setRejectOtherReason] = useState("");
   const [isPending, startTransition] = useTransition();
 
-  const handleReject = (applicationId: string | number) => {
+  useEffect(() => {
+    setLocalNote("");
+  }, [selectedApplication]);
+
+  const handleReject = (applicationId: string | number, reason?: string) => {
     setRejectError(null);
     setRejectingId(applicationId);
     startTransition(async () => {
@@ -70,12 +97,51 @@ export default function DashboardClient({
 
   return (
     <>
+      <div className="flex flex-wrap gap-4 text-white/70">
+        <span className="rounded-full bg-white/10 px-3 py-1 text-xs uppercase tracking-[0.2em]">
+          Pendientes hoy: {todayCount}
+        </span>
+        <span className="rounded-full bg-white/10 px-3 py-1 text-xs uppercase tracking-[0.2em]">
+          Pendientes esta semana: {weekCount}
+        </span>
+      </div>
+
       <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {applications.map((application) => (
-          <article
-            key={application.id}
-            className="flex h-full flex-col justify-between rounded-3xl border border-white/10 bg-white/5 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.35)]"
-          >
+        {applications.map((application) => {
+          const badges: { label: string; className: string }[] = [];
+          const bodyZone = application.body_zone?.toLowerCase() ?? "";
+          const concept = application.tattoo_concept?.trim() ?? "";
+
+          if (application.reference_images?.length) {
+            badges.push({
+              label: "Buena referencia",
+              className: "bg-emerald-400/15 text-emerald-200",
+            });
+          }
+          if (bodyZone.includes("espalda") || bodyZone.includes("pierna") || bodyZone.includes("toda")) {
+            badges.push({
+              label: "Sesion grande",
+              className: "bg-purple-400/15 text-purple-200",
+            });
+          }
+          if (!concept || concept.length < 15) {
+            badges.push({
+              label: "Idea poco clara",
+              className: "bg-amber-400/15 text-amber-200",
+            });
+          }
+          if (bodyZone.includes("torso") || bodyZone.includes("espalda")) {
+            badges.push({
+              label: "Zona compleja",
+              className: "bg-blue-400/15 text-blue-200",
+            });
+          }
+
+          return (
+            <article
+              key={application.id}
+              className="flex h-full flex-col justify-between rounded-3xl border border-white/10 bg-white/5 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.35)]"
+            >
             <div className="space-y-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-white/50">
@@ -99,7 +165,7 @@ export default function DashboardClient({
                     <p className="text-xs uppercase tracking-[0.3em] text-white/50">
                       Zona
                     </p>
-                    <p className="mt-2 text-sm text-white/80">
+                    <p className="mt-2 text-base font-medium text-white">
                       {application.body_zone ?? "Sin zona especificada"}
                     </p>
                   </div>
@@ -107,22 +173,22 @@ export default function DashboardClient({
                     <p className="text-xs uppercase tracking-[0.3em] text-white/50">
                       Estilo
                     </p>
-                    <p className="mt-2 text-sm text-white/80">
+                    <p className="mt-2 text-base font-medium text-white">
                       {application.tattoo_style ?? "Sin estilo especificado"}
                     </p>
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                  <p className="text-[10px] uppercase tracking-[0.3em] text-white/40">
                     Paquete/Medida Cliente
                   </p>
-                  <p className="mt-2 text-sm text-white/80">
+                  <p className="mt-2 text-xs text-white/50 italic">
                     {application.chosen_package ?? "Sin paquete indicado"}
                   </p>
                 </div>
               </div>
               <div>
-                <p className="text-xs uppercase tracking-[0.3em] text-white/50">
+                <p className="text-sm uppercase tracking-[0.3em] text-white/50">
                   Referencias
                 </p>
                 {application.reference_images?.length ? (
@@ -130,7 +196,7 @@ export default function DashboardClient({
                     {application.reference_images.map((url) => (
                       <div
                         key={url}
-                        className="overflow-hidden rounded-xl border border-white/10 bg-black/40"
+                        className="overflow-hidden rounded-xl border border-white/20 bg-black/40"
                       >
                         <img
                           src={url}
@@ -147,6 +213,18 @@ export default function DashboardClient({
                   </p>
                 )}
               </div>
+              {badges.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {badges.map((badge) => (
+                    <span
+                      key={badge.label}
+                      className={`rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.2em] ${badge.className}`}
+                    >
+                      {badge.label}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="mt-6 space-y-4">
@@ -161,13 +239,17 @@ export default function DashboardClient({
                 {!isHistory && (
                   <button
                     type="button"
-                    onClick={() => handleReject(application.id)}
+                    onClick={() => {
+                      setRejectDialogId(application.id);
+                      setRejectReason("agenda_llena");
+                      setRejectOtherReason("");
+                    }}
                     disabled={isPending && rejectingId === application.id}
-                    className="rounded-full border border-red-400/30 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-red-200 transition hover:border-red-300/60 hover:text-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="rounded-full border border-yellow-400/30 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-yellow-200 transition hover:border-yellow-300/60 hover:text-yellow-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isPending && rejectingId === application.id
                       ? "Rechazando..."
-                      : "Rechazar"}
+                      : "No disponible ahora"}
                   </button>
                 )}
               </div>
@@ -202,8 +284,98 @@ export default function DashboardClient({
               )}
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
+
+      {rejectDialogId !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6 py-10"
+          onClick={() => setRejectDialogId(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0c0b12] p-6 text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+              Motivo (opcional):
+            </p>
+            <div className="mt-4 space-y-3 text-sm text-white/80">
+              <label className="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="reject-reason"
+                  value="agenda_llena"
+                  checked={rejectReason === "agenda_llena"}
+                  onChange={(event) => setRejectReason(event.target.value)}
+                />
+                Agenda llena
+              </label>
+              <label className="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="reject-reason"
+                  value="no_es_mi_estilo"
+                  checked={rejectReason === "no_es_mi_estilo"}
+                  onChange={(event) => setRejectReason(event.target.value)}
+                />
+                No es mi estilo
+              </label>
+              <label className="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="reject-reason"
+                  value="idea_poco_clara"
+                  checked={rejectReason === "idea_poco_clara"}
+                  onChange={(event) => setRejectReason(event.target.value)}
+                />
+                Idea poco clara
+              </label>
+              <label className="flex flex-col gap-2">
+                <span className="flex items-center gap-3">
+                  <input
+                    type="radio"
+                    name="reject-reason"
+                    value="otro"
+                    checked={rejectReason === "otro"}
+                    onChange={(event) => setRejectReason(event.target.value)}
+                  />
+                  Otro
+                </span>
+                <input
+                  type="text"
+                  value={rejectOtherReason}
+                  onChange={(event) => setRejectOtherReason(event.target.value)}
+                  placeholder="Especifica el motivo"
+                  className="w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-2 text-sm text-white outline-none transition focus:border-white/40"
+                  disabled={rejectReason !== "otro"}
+                />
+              </label>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const reason =
+                    rejectReason === "otro" ? rejectOtherReason.trim() : rejectReason;
+                  handleReject(rejectDialogId, reason);
+                  setRejectDialogId(null);
+                }}
+                className="rounded-full border border-yellow-400/30 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-yellow-200 transition hover:border-yellow-300/60 hover:text-yellow-100"
+              >
+                Confirmar
+              </button>
+              <button
+                type="button"
+                onClick={() => setRejectDialogId(null)}
+                className="rounded-full border border-white/20 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-white/70 transition hover:text-white"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {selectedApplication && (
         <div
@@ -274,6 +446,60 @@ export default function DashboardClient({
                 <p className="mt-2">
                   {selectedApplication.availability_note ?? "No especificado"}
                 </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+                  Concepto / Idea
+                </p>
+                <p className="mt-2 text-sm text-white/80">
+                  {selectedApplication.tattoo_concept ?? "Sin descripcion"}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+                  Zona elegida
+                </p>
+                <p className="mt-2 text-sm text-white/80">
+                  {selectedApplication.body_zone ?? "Sin zona especificada"}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+                  Referencias ampliadas
+                </p>
+                {selectedApplication.reference_images?.length ? (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {selectedApplication.reference_images.map((url) => (
+                      <div
+                        key={url}
+                        className="overflow-hidden rounded-2xl border border-white/20 bg-black/40"
+                      >
+                        <img
+                          src={url}
+                          alt="Referencia"
+                          className="h-32 w-full object-cover sm:h-40"
+                          loading="lazy"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-white/60">
+                    Sin imagenes de referencia.
+                  </p>
+                )}
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+                  Notas internas
+                </p>
+                <textarea
+                  className="mt-2 w-full rounded-lg bg-black/30 px-3 py-2 text-sm text-white placeholder-white/50"
+                  placeholder="Agregar nota..."
+                  value={localNote}
+                  onChange={(event) => setLocalNote(event.target.value)}
+                  onClick={(event) => event.stopPropagation()}
+                />
               </div>
             </div>
           </div>
