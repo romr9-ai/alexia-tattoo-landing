@@ -22,7 +22,6 @@ type FormState = {
   size_category: "small_1000" | "medium_3000" | "large_5000";
   tattoo_style: string;
   availability_note: string;
-  chosen_package: string;
 };
 
 const initialState: FormState = {
@@ -36,7 +35,6 @@ const initialState: FormState = {
   size_category: "small_1000",
   tattoo_style: "",
   availability_note: "",
-  chosen_package: "",
 };
 
 const stepVariants = {
@@ -97,12 +95,6 @@ const bodyZoneGroups = [
     label: "Mano",
     options: ["Manos"],
   },
-];
-
-const packageOptions = [
-  "Piezas pequenas 7cm o menos $1000+",
-  "Media sesion 10cm a 15cm $1500+",
-  "Sesion completa 20cm o mas $3000+",
 ];
 
 const phoneCountryOptions: { value: FormState["phone_country"]; label: string }[] = [
@@ -229,9 +221,6 @@ export default function ApplicationForm() {
         formData.phone_number.trim().length > 0
       );
     }
-    if (currentStep === 6) {
-      return formData.chosen_package.trim().length > 0;
-    }
     return true;
   };
 
@@ -241,7 +230,7 @@ export default function ApplicationForm() {
       return;
     }
     setErrorMessage(null);
-    setStep((prev) => Math.min(prev + 1, 6));
+    setStep((prev) => Math.min(prev + 1, 5));
   };
 
   const handleBack = () => {
@@ -267,7 +256,7 @@ export default function ApplicationForm() {
     if (event) {
       event.preventDefault();
     }
-    if (step !== 6) {
+    if (step !== 5) {
       return;
     }
     if (!isStepValid(step)) {
@@ -298,7 +287,7 @@ export default function ApplicationForm() {
 
       setSuccessMessage("Tu proyecto ha sido enviado.");
       resetForm();
-      setStep(7);
+      setStep(6);
     } catch (error) {
       const message =
         error instanceof Error
@@ -323,7 +312,7 @@ export default function ApplicationForm() {
       transition={{ duration: 0.5 }}
     >
       <div className="flex items-center justify-end text-[11px] uppercase tracking-[0.35em] text-white/80">
-        {step > 0 && step < 7 && <span>{`Paso ${step} de 6`}</span>}
+        {step > 0 && step < 6 && <span>{`Paso ${step} de 5`}</span>}
       </div>
 
       <form
@@ -750,44 +739,6 @@ export default function ApplicationForm() {
               transition={{ duration: 0.35 }}
               className="space-y-6"
             >
-              <div className="space-y-3">
-                <p className="text-sm text-white/85">
-                  He disenado estos paquetes para que el proceso sea mas sencillo.
-                  Cual se adapta mejor a tu idea?
-                </p>
-                <p className="text-xs text-white/60">
-                  Los precios son referencias y pueden ajustarse segun el detalle del diseno.
-                </p>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {packageOptions.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => handleSelect("chosen_package", option)}
-                      className={`rounded-2xl border px-4 py-4 text-left text-xs transition ${
-                        formData.chosen_package === option
-                          ? "border-white/70 bg-white/30 text-white"
-                          : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {step === 7 && (
-            <motion.div
-              key="step-7"
-              variants={stepVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              transition={{ duration: 0.35 }}
-              className="space-y-6"
-            >
               <div className="flex items-center gap-2 text-white">
                 <CheckCircle2 className="h-5 w-5" />
                 <span className="text-xs uppercase tracking-[0.3em]">
@@ -799,10 +750,9 @@ export default function ApplicationForm() {
                   ¡Propuesta enviada con éxito! 🖤
                 </h3>
                 <p className="mt-3 text-sm">
-                  Lidia revisará tu idea personally. En un plazo máximo de 48h,
-                  recibirás un correo electrónico confirmando si el proyecto fue
-                  aprobado. En ese mismo correo te enviaremos tu Código de
-                  Seguimiento para que puedas agendar tu cita.
+                  Lidia revisará tu idea con calma y te enviará una cotización
+                  personalizada. En un plazo máximo de 48h recibirás un correo con
+                  los siguientes pasos.
                 </p>
                 <p className="mt-4 text-xs text-slate-700">
                   Recuerda revisar tu carpeta de Spam si no ves nuestro correo.
@@ -832,7 +782,7 @@ export default function ApplicationForm() {
         </div>
       )}
 
-      {step > 0 && step < 7 && (
+      {step > 0 && step < 6 && (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
           <button
             type="button"
@@ -844,7 +794,7 @@ export default function ApplicationForm() {
             Atras
           </button>
 
-          {step < 6 ? (
+          {step < 5 ? (
             <button
               type="button"
               onClick={handleNext}
