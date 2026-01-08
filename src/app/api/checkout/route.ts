@@ -15,8 +15,19 @@ const requireEnv = (name: string) => {
   return value;
 };
 
+const normalizeBaseUrl = (value?: string) => {
+  if (!value) {
+    return value;
+  }
+  const trimmed = value.trim().replace(/\/+$/, "");
+  if (!trimmed) {
+    return trimmed;
+  }
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+};
+
 const baseUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ||
+  normalizeBaseUrl(process.env.NEXT_PUBLIC_SITE_URL) ||
   (process.env.NODE_ENV === "production"
     ? "https://www.lidiaipsum.com"
     : "http://localhost:3000");
