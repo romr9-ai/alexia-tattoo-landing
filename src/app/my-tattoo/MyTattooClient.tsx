@@ -462,7 +462,7 @@ export default function MyTattooClient() {
         </button>
 
         {application && (
-          <div className="mt-10 w-full rounded-3xl border border-white/10 bg-white/5 p-8 text-left shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
+          <div className="mt-10 w-full px-4 py-8 sm:px-6 md:max-w-4xl mx-auto rounded-3xl border border-white/10 bg-white/5 text-left shadow-[0_18px_60px_rgba(0,0,0,0.35)]">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">
@@ -499,12 +499,12 @@ export default function MyTattooClient() {
             {application.status === "approved" &&
               reservation?.status !== "paid" &&
               reservation?.status !== "scheduled" && (
-                <div className="mt-6 text-sm text-white/70">
-                  <p className="mb-2">
+                <div className="mt-6 space-y-2 sm:space-y-3 text-sm text-white/70">
+                  <p>
                     Tu solicitud ha sido aprobada. Por favor, realiza el pago de tu
                     anticipo para desbloquear el calendario de citas.
                   </p>
-                  <p className="mb-2 text-xs text-white/60">
+                  <p className="text-xs text-white/60">
                     Una vez realizado el anticipo, podras elegir tu fecha disponible en
                     el calendario. Las fechas se muestran en tiempo real segun
                     disponibilidad.
@@ -519,15 +519,15 @@ export default function MyTattooClient() {
                   </button>
                   <a
                     href="mailto:hola@lidiaipsum.com"
-                    className="mt-2 block text-[10px] text-white/50 transition hover:text-white/70"
+                    className="mt-2 block text-xs text-white/50 transition hover:text-white/70"
                   >
-                    ¿Tienes algun problema con el pago? Escribenos.
+                    ¿Tienes algún problema con el pago? Escríbenos.
                   </a>
                 </div>
               )}
 
             {reservation?.status === "scheduled" && (
-              <div className="mt-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-6">
+              <div className="mt-6 w-full sm:max-w-md mx-auto rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-6">
                 <p className="font-medium text-emerald-400">Cita confirmada!</p>
                 <p className="mt-1 text-sm text-white/70">
                   Ya tenemos tu fecha reservada. Te enviamos los detalles a tu correo.
@@ -536,7 +536,7 @@ export default function MyTattooClient() {
             )}
 
             {reservation?.status === "paid" && (
-              <div className="mt-6 space-y-4">
+              <div className="mt-6 space-y-2 sm:space-y-3">
                 <p className="text-xs text-white/60">
                   Elige con calma tu fecha. Una vez confirmada, no podra modificarse
                   desde el portal. Para casos extraordinarios, puedes contactarnos a
@@ -545,7 +545,7 @@ export default function MyTattooClient() {
                 <p className="text-sm text-white/70">
                   Pago confirmado! Ya puedes elegir tu fecha.
                 </p>
-                <div className="rounded-3xl border border-white/10 bg-black/30 p-2 sm:p-4">
+                <div className="w-full sm:max-w-md mx-auto rounded-3xl border border-white/10 bg-black/30 p-2 sm:p-4">
                   <CalendlyWidget
                     name={application.client_name}
                     email={application.email}
