@@ -94,7 +94,7 @@ const bodyZoneGroups = [
     options: ["Espalda superior", "Espalda baja", "Toda la espalda"],
   },
   {
-    label: "Manos",
+    label: "Mano",
     options: ["Manos"],
   },
 ];
@@ -119,6 +119,7 @@ export default function ApplicationForm() {
   const [formData, setFormData] = useState<FormState>(initialState);
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
   const [step, setStep] = useState(0);
+  const [selectedBodyArea, setSelectedBodyArea] = useState("");
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -190,6 +191,7 @@ export default function ApplicationForm() {
   const resetForm = () => {
     setFormData(initialState);
     setReferenceImages([]);
+    setSelectedBodyArea("");
   };
 
   const handleReturnHome = () => {
@@ -208,20 +210,27 @@ export default function ApplicationForm() {
     }
     if (currentStep === 2) {
       return (
-        formData.body_zone.trim().length > 0 &&
+        selectedBodyArea.trim().length > 0 &&
+        formData.body_zone.trim().length > 0
+      );
+    }
+    if (currentStep === 3) {
+      return (
         formData.size_category.trim().length > 0 &&
         formData.tattoo_style.trim().length > 0
       );
     }
-    if (currentStep === 3) {
+    if (currentStep === 4) {
       return formData.availability_note.trim().length > 0;
     }
-    if (currentStep === 4) {
+    if (currentStep === 5) {
       return (
         formData.email.trim().length > 0 &&
-        formData.phone_number.trim().length > 0 &&
-        formData.chosen_package.trim().length > 0
+        formData.phone_number.trim().length > 0
       );
+    }
+    if (currentStep === 6) {
+      return formData.chosen_package.trim().length > 0;
     }
     return true;
   };
@@ -232,7 +241,7 @@ export default function ApplicationForm() {
       return;
     }
     setErrorMessage(null);
-    setStep((prev) => Math.min(prev + 1, 4));
+    setStep((prev) => Math.min(prev + 1, 6));
   };
 
   const handleBack = () => {
@@ -258,7 +267,7 @@ export default function ApplicationForm() {
     if (event) {
       event.preventDefault();
     }
-    if (step !== 4) {
+    if (step !== 6) {
       return;
     }
     if (!isStepValid(step)) {
@@ -289,7 +298,7 @@ export default function ApplicationForm() {
 
       setSuccessMessage("Tu proyecto ha sido enviado.");
       resetForm();
-      setStep(5);
+      setStep(7);
     } catch (error) {
       const message =
         error instanceof Error
@@ -314,7 +323,7 @@ export default function ApplicationForm() {
       transition={{ duration: 0.5 }}
     >
       <div className="flex items-center justify-end text-[11px] uppercase tracking-[0.35em] text-white/80">
-        {step > 0 && step < 5 && <span>{`Paso ${step} de 4`}</span>}
+        {step > 0 && step < 7 && <span>{`Paso ${step} de 6`}</span>}
       </div>
 
       <form
@@ -390,6 +399,13 @@ export default function ApplicationForm() {
                     />
                   </motion.div>
                 </motion.button>
+                <motion.p
+                  className="mt-3 text-xs uppercase tracking-[0.3em] text-white/70"
+                  animate={!isAnimatingOut ? { opacity: [0.5, 1, 0.5] } : { opacity: 0 }}
+                  transition={{ duration: 3.6, ease: "easeInOut", repeat: Infinity }}
+                >
+                  Toca la estrella para comenzar
+                </motion.p>
               </div>
 
               <div className="w-full flex flex-col items-center gap-4 text-xs md:text-sm font-serif opacity-90 pb-2 text-center z-10">
@@ -416,10 +432,8 @@ export default function ApplicationForm() {
               className="space-y-6"
             >
               <p className="text-sm text-white/85">
-                Gracias por interesarte en mi propuesta de tatuaje Magico
-                Botanico: un estilo especializado en piezas organicas con
-                sombras suaves y fluidas que se adaptan a tu cuerpo. Para darte
-                la mejor atencion cuentame lo siguiente:
+                Gracias por confiarme tu idea. Solo necesito unos datos para
+                entenderla bien.
               </p>
               <label className="block space-y-2 text-sm text-white/80">
                 Nombre
@@ -459,35 +473,82 @@ export default function ApplicationForm() {
             >
               <div className="space-y-3">
                 <p className="text-sm text-white/85">
-                  En que zona te tatuarias?
+                  En que zona principal te tatuarias?
                 </p>
-                <div className="space-y-4">
-                  {bodyZoneGroups.map((group) => (
-                    <div key={group.label} className="space-y-2">
-                      <p className="text-[11px] uppercase tracking-[0.25em] text-white/50">
+                {!selectedBodyArea ? (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {bodyZoneGroups.map((group) => (
+                      <button
+                        key={group.label}
+                        type="button"
+                        onClick={() => {
+                          setSelectedBodyArea(group.label);
+                          handleSelect("body_zone", "");
+                        }}
+                        className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-left text-xs text-white/80 transition hover:bg-white/20"
+                      >
                         {group.label}
-                      </p>
-                      <div className="grid gap-3 md:grid-cols-3">
-                        {group.options.map((option) => (
-                          <button
-                            key={option}
-                            type="button"
-                            onClick={() => handleSelect("body_zone", option)}
-                            className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
-                              formData.body_zone === option
-                                ? "border-white/70 bg-white/30 text-white"
-                                : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
-                            }`}
-                          >
-                            {option}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="rounded-2xl border border-white/70 bg-white/30 px-4 py-2 text-xs text-white">
+                      {selectedBodyArea}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedBodyArea("");
+                        handleSelect("body_zone", "");
+                      }}
+                      className="text-xs uppercase tracking-[0.25em] text-white/60 transition hover:text-white"
+                    >
+                      Cambiar zona
+                    </button>
+                  </div>
+                )}
               </div>
+              {selectedBodyArea && (
+                <div className="space-y-3">
+                  <p className="text-sm text-white/85">
+                    {`Selecciona la zona especifica de ${selectedBodyArea}`}
+                  </p>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {(
+                      bodyZoneGroups.find(
+                        (group) => group.label === selectedBodyArea
+                      )?.options ?? []
+                    ).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => handleSelect("body_zone", option)}
+                        className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
+                          formData.body_zone === option
+                            ? "border-white/70 bg-white/30 text-white"
+                            : "border-white/30 bg-white/10 text-white/80 hover:bg-white/20"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          )}
 
+          {step === 3 && (
+            <motion.div
+              key="step-3"
+              variants={stepVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={{ duration: 0.35 }}
+              className="space-y-6"
+            >
               <div className="space-y-3">
                 <p className="text-sm text-white/85">
                   De que tamano seria tu tatuaje?
@@ -529,19 +590,7 @@ export default function ApplicationForm() {
                   ))}
                 </div>
               </div>
-            </motion.div>
-          )}
 
-          {step === 3 && (
-            <motion.div
-              key="step-3"
-              variants={stepVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              transition={{ duration: 0.35 }}
-              className="space-y-6"
-            >
               <div className="rounded-2xl border border-white/30 bg-white/10 p-4">
                 <div className="flex items-center gap-2 text-sm font-medium text-white">
                   <ImagePlus className="h-4 w-4" />
@@ -593,7 +642,19 @@ export default function ApplicationForm() {
                   </div>
                 )}
               </div>
+            </motion.div>
+          )}
 
+          {step === 4 && (
+            <motion.div
+              key="step-4"
+              variants={stepVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={{ duration: 0.35 }}
+              className="space-y-6"
+            >
               <div className="space-y-2">
                 <p className="text-sm text-white/85">
                   Para cuando te gustaria tu cita?
@@ -615,9 +676,9 @@ export default function ApplicationForm() {
             </motion.div>
           )}
 
-          {step === 4 && (
+          {step === 5 && (
             <motion.div
-              key="step-4"
+              key="step-5"
               variants={stepVariants}
               initial="hidden"
               animate="visible"
@@ -676,11 +737,26 @@ export default function ApplicationForm() {
                   </div>
                 </div>
               </div>
+            </motion.div>
+          )}
 
+          {step === 6 && (
+            <motion.div
+              key="step-6"
+              variants={stepVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={{ duration: 0.35 }}
+              className="space-y-6"
+            >
               <div className="space-y-3">
                 <p className="text-sm text-white/85">
                   He disenado estos paquetes para que el proceso sea mas sencillo.
                   Cual se adapta mejor a tu idea?
+                </p>
+                <p className="text-xs text-white/60">
+                  Los precios son referencias y pueden ajustarse segun el detalle del diseno.
                 </p>
                 <div className="grid gap-3 md:grid-cols-3">
                   {packageOptions.map((option) => (
@@ -702,9 +778,9 @@ export default function ApplicationForm() {
             </motion.div>
           )}
 
-          {step === 5 && (
+          {step === 7 && (
             <motion.div
-              key="step-5"
+              key="step-7"
               variants={stepVariants}
               initial="hidden"
               animate="visible"
@@ -756,7 +832,7 @@ export default function ApplicationForm() {
         </div>
       )}
 
-      {step > 0 && step < 5 && (
+      {step > 0 && step < 7 && (
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
           <button
             type="button"
@@ -768,7 +844,7 @@ export default function ApplicationForm() {
             Atras
           </button>
 
-          {step < 4 ? (
+          {step < 6 ? (
             <button
               type="button"
               onClick={handleNext}
