@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabaseServer";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 type UpdateResult = {
   ok: boolean;
@@ -28,6 +29,30 @@ export async function updateApplicationSize(
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "No se pudo actualizar la medida.";
+    return { ok: false, error: message };
+  }
+}
+
+export async function rejectApplication(
+  applicationId: string | number
+): Promise<UpdateResult> {
+  try {
+    const supabaseAdmin = getSupabaseAdmin();
+    const { error } = await supabaseAdmin
+      .from("applications")
+      .update({ status: "rejected" })
+      .eq("id", applicationId)
+      .eq("status", "pending");
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    revalidatePath("/admin/dashboard");
+    return { ok: true };
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "No se pudo rechazar la solicitud.";
     return { ok: false, error: message };
   }
 }

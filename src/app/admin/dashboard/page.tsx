@@ -1,6 +1,6 @@
-import ApproveButton from "../../../components/ApproveButton";
 import { createSupabaseServerClient } from "../../../lib/supabaseServer";
 import Link from "next/link";
+import DashboardClient from "./DashboardClient";
 
 type ApplicationRow = {
   id: string | number;
@@ -10,8 +10,13 @@ type ApplicationRow = {
   tattoo_style: string | null;
   chosen_package: string | null;
   reference_images: string[] | null;
+  email: string | null;
+  instagram_handle: string | null;
+  phone_country: string | null;
+  phone_number: string | null;
+  availability_note: string | null;
   assigned_size: "small" | "medium" | "large" | null;
-  status: "pending" | "approved" | "paid" | null;
+  status: "pending" | "approved" | "paid" | "rejected" | null;
 };
 
 type DashboardProps = {
@@ -27,11 +32,11 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   const query = supabase
     .from("applications")
     .select(
-      "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status"
+      "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status, email, instagram_handle, phone_country, phone_number, availability_note"
     )
     .order("created_at", { ascending: false });
   const { data, error } = isHistory
-    ? await query.in("status", ["approved", "paid"])
+    ? await query.in("status", ["approved", "paid", "rejected"])
     : await query.eq("status", "pending");
 
   const applications = (data ?? []) as ApplicationRow[];
@@ -96,109 +101,9 @@ export default async function AdminDashboardPage(props: DashboardProps) {
           </div>
         )}
 
-        <div className="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {applications.map((application) => (
-            <article
-              key={application.id}
-              className="flex h-full flex-col justify-between rounded-3xl border border-white/10 bg-white/5 p-6 shadow-[0_18px_60px_rgba(0,0,0,0.35)]"
-            >
-              <div className="space-y-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                    Nombre
-                  </p>
-                  <p className="mt-2 text-lg font-semibold text-white">
-                    {application.client_name ?? "Sin nombre"}
-                  </p>
-                </div>
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                      Idea
-                    </p>
-                    <p className="mt-2 text-sm text-white/80">
-                      {application.tattoo_concept ?? "Sin descripcion"}
-                    </p>
-                  </div>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                        Zona
-                      </p>
-                      <p className="mt-2 text-sm text-white/80">
-                        {application.body_zone ?? "Sin zona especificada"}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                        Estilo
-                      </p>
-                      <p className="mt-2 text-sm text-white/80">
-                        {application.tattoo_style ?? "Sin estilo especificado"}
-                      </p>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                      Paquete/Medida Cliente
-                    </p>
-                    <p className="mt-2 text-sm text-white/80">
-                      {application.chosen_package ?? "Sin paquete indicado"}
-                    </p>
-                  </div>
-                </div>
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-white/50">
-                    Referencias
-                  </p>
-                  {application.reference_images?.length ? (
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {application.reference_images.map((url) => (
-                        <div
-                          key={url}
-                          className="overflow-hidden rounded-xl border border-white/10 bg-black/40"
-                        >
-                          <img
-                            src={url}
-                            alt="Referencia"
-                            className="h-20 w-full object-cover"
-                            loading="lazy"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-white/60">
-                      Sin imagenes de referencia.
-                    </p>
-                  )}
-                </div>
-
-              </div>
-
-              <div className="mt-6">
-                {isHistory ? (
-                  <span
-                    className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] ${
-                      application.status === "paid"
-                        ? "bg-blue-500/15 text-blue-200"
-                        : "bg-emerald-400/15 text-emerald-200"
-                    }`}
-                  >
-                    {application.status === "paid"
-                      ? "💰 Pagada"
-                      : "✅ Aprobada"}
-                  </span>
-                ) : (
-                  <ApproveButton
-                    applicationId={application.id}
-                    currentSize={application.assigned_size}
-                  />
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
+        {!error && applications.length > 0 && (
+          <DashboardClient applications={applications} isHistory={isHistory} />
+        )}
       </section>
     </main>
   );
