@@ -115,12 +115,35 @@ export async function POST(request: Request) {
       );
     }
 
-    const updatedRow = Array.isArray(data) ? data[0] : data;
+    let updatedRow = Array.isArray(data) ? data[0] : data;
 
     if (!updatedRow) {
+      const { data: existingApplication, error: lookupError } = await supabaseAdmin
+        .from("applications")
+        .select("id, status")
+        .eq("id", applicationId)
+        .maybeSingle();
+
+      if (lookupError) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: getSafeErrorMessage(lookupError, "Solicitud no encontrada."),
+          },
+          { status: 500 }
+        );
+      }
+
+      if (!existingApplication) {
+        return NextResponse.json(
+          { ok: false, error: "Solicitud no encontrada." },
+          { status: 404 }
+        );
+      }
+
       return NextResponse.json(
-        { ok: false, error: "Solicitud no encontrada." },
-        { status: 404 }
+        { ok: false, error: "Solicitud ya fue procesada." },
+        { status: 409 }
       );
     }
 
