@@ -23,6 +23,7 @@ const sendEmail = async (payload: {
   email: string;
   booking_code: string;
   portal_link: string;
+  total_price: number;
 }) => {
   const response = await fetch(`${baseUrl}/api/send`, {
     method: "POST",
@@ -75,11 +76,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const { applicationId, size } = payload.data;
+    const { applicationId, size, total_price } = payload.data;
 
     const { data, error } = await supabaseAdmin
       .from("applications")
-      .update({ assigned_size: size, status: "approved" })
+      .update({ assigned_size: size, status: "approved", total_price })
       .eq("id", applicationId)
       .eq("status", "pending")
       .select("id, client_name, email, tattoo_concept");
@@ -187,6 +188,7 @@ export async function POST(request: Request) {
       email: clientEmail,
       booking_code: bookingCode,
       portal_link: portalLink,
+      total_price,
     });
 
     return NextResponse.json({ ok: true });

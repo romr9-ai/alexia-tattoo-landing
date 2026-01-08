@@ -85,34 +85,45 @@ const renderClientEmail = (name: string, concept?: string) => `
   </div>
 `;
 
-const renderApprovalEmail = (
-  name: string,
-  bookingCode: string,
-  portalLink: string
-) => `
+const renderApprovalEmail = (portalLink: string, totalPrice: number) => {
+  const remainingBalance = totalPrice - 500;
+
+  return `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
-    <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
     <p style="margin: 0 0 12px;">
-      Tu solicitud fue aprobada. Ya puedes realizar el pago del anticipo para
-      desbloquear el calendario.
+      ¡Hola! He revisado tu propuesta y me encantaría trabajar en ella. Por la
+      complejidad y el estilo de tu diseño, el costo total estimado será de
+      ${totalPrice} MXN.
     </p>
-    <p style="margin: 0 0 12px; font-weight: 600;">
-      Tu clave de reservacion: ${bookingCode}
-    </p>
-    <p style="margin: 0 0 12px;">
-      Ingresa al portal para continuar:
-    </p>
+    <p style="margin: 0 0 8px;">Para asegurar tu lugar en la agenda:</p>
+    <ul style="margin: 0 0 12px 18px; padding: 0;">
+      <li>Anticipo: Es necesario realizar un pago de $500 MXN (+ comisión de plataforma).</li>
+      <li>Transparencia: Estos $500 se descuentan íntegramente de tu total.</li>
+      <li>
+        Saldo restante: Los ${remainingBalance} MXN restantes se liquidarán el día de tu
+        cita, ya sea en efectivo o con tarjeta.
+      </li>
+    </ul>
     <p style="margin: 0 0 16px;">
+      Haz clic en el botón de abajo para realizar tu pago seguro y elegir tu fecha
+      en el calendario:
+    </p>
+    <div style="text-align: center; margin: 0 0 16px;">
       <a
         href="${portalLink}"
-        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: underline; font-weight: 600; padding: 10px 18px; border-radius: 999px;"
+        style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; font-weight: 600; padding: 12px 22px; border-radius: 999px;"
       >
-        Ver mi Portal de Seguimiento
+        Pagar anticipo y agendar mi cita
       </a>
+    </div>
+    <p style="margin: 24px 0 0; font-size: 12px; color: #6b7280;">
+      Nota: El anticipo asegura el tiempo de diseño y la exclusividad de tu cita,
+      por lo que no es reembolsable en caso de inasistencia o cancelación con menos
+      de 48h de anticipación.
     </p>
-    <p style="margin: 0;">Con carino,<br />Lidia Ipsum</p>
   </div>
 `;
+};
 
 const renderPaymentConfirmedEmail = (
   name: string,
@@ -305,6 +316,13 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
+      const totalPrice = data.total_price;
+      if (!totalPrice) {
+        return NextResponse.json(
+          { ok: false, error: "total_price es requerido." },
+          { status: 400 }
+        );
+      }
       const portalLink =
         data.portal_link?.trim() ||
         `${defaultPortalLink}?booking_code=${encodeURIComponent(
@@ -314,8 +332,8 @@ export async function POST(request: Request) {
       await resend.emails.send({
         from: "Lidia Ipsum <hola@lidiaipsum.com>",
         to: clientEmail,
-        subject: "Aprobado! Ya puedes pagar - Lidia Ipsum",
-        html: renderApprovalEmail(clientName, bookingCode, portalLink),
+        subject: "¡Tu propuesta ha sido aprobada! 🖤 Pasos para agendar tu cita",
+        html: renderApprovalEmail(portalLink, totalPrice),
       });
     } else if (type === "payment_confirmed") {
       const bookingCode = data.booking_code?.trim().toUpperCase();

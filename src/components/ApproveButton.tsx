@@ -20,6 +20,14 @@ export default function ApproveButton({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isApproved, setIsApproved] = useState(false);
+  const [selectedPrice, setSelectedPrice] = useState<number | "">("");
+
+  const priceGroups = [
+    { label: "Pequenas", values: [1000, 1300, 1500] },
+    { label: "Medianas", values: [1800, 2000, 2500] },
+    { label: "Grandes", values: [3000, 3500] },
+  ];
+  const isPriceSelected = typeof selectedPrice === "number";
 
   const handleApprove = async () => {
     setErrorMessage(null);
@@ -32,6 +40,7 @@ export default function ApproveButton({
         body: JSON.stringify({
           applicationId: String(applicationId),
           size: selectedSize,
+          total_price: selectedPrice,
         }),
       });
 
@@ -60,10 +69,34 @@ export default function ApproveButton({
         currentSize={currentSize}
         onChange={({ size }) => setSelectedSize(size)}
       />
+      <label className="block text-xs uppercase tracking-[0.3em] text-white/60">
+        Precio total
+        <select
+          value={selectedPrice === "" ? "" : String(selectedPrice)}
+          onChange={(event) => {
+            const value = event.target.value;
+            setSelectedPrice(value ? Number(value) : "");
+          }}
+          className="mt-2 w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition focus:border-white/40"
+        >
+          <option value="" disabled>
+            Selecciona un precio
+          </option>
+          {priceGroups.map((group) => (
+            <optgroup key={group.label} label={group.label}>
+              {group.values.map((value) => (
+                <option key={value} value={value} className="text-slate-900">
+                  {value}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </label>
       <button
         type="button"
         onClick={handleApprove}
-        disabled={!selectedSize || isSubmitting || isApproved}
+        disabled={!selectedSize || !isPriceSelected || isSubmitting || isApproved}
         className="w-full rounded-full bg-emerald-400/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isApproved ? "Aprobada" : "Aprobar Solicitud"}

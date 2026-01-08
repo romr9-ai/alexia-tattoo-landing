@@ -48,6 +48,13 @@ export const approvePayloadSchema = z.object({
     .string()
     .trim()
     .min(1, "Debes asignar una medida tecnica antes de aprobar"),
+  total_price: z.preprocess(
+    (value) => Number(value),
+    z
+      .number()
+      .int()
+      .positive("Debes asignar un precio total antes de aprobar")
+  ),
 });
 
 export const confirmBookingPayloadSchema = z.object({
@@ -81,6 +88,7 @@ export const sendPayloadSchema = z
     reference_images: z.array(nonEmptyArrayItem).optional(),
     booking_code: optionalNonEmpty,
     portal_link: optionalNonEmpty,
+    total_price: z.number().int().positive().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type !== "application_received" && !data.booking_code) {
@@ -88,6 +96,13 @@ export const sendPayloadSchema = z
         code: z.ZodIssueCode.custom,
         path: ["booking_code"],
         message: "booking_code es requerido.",
+      });
+    }
+    if (data.type === "application_approved" && !data.total_price) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["total_price"],
+        message: "total_price es requerido.",
       });
     }
   });
