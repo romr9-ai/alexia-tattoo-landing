@@ -72,11 +72,9 @@ const renderClientEmail = (name: string, concept?: string) => `
   <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
     <h2 style="margin: 0 0 12px;">Hola ${name},</h2>
     <p style="margin: 0 0 12px;">
-      Gracias por compartir tu idea con Lidia Ipsum. Tu solicitud ha sido recibida y
-      estaremos respondiendo en un plazo de 1 a 3 días hábiles.
-    </p>
-    <p style="margin: 0 0 12px;">
-      Hemos recibido tu solicitud para: ${safeValue(concept)}.
+      Gracias por compartir tu idea con Lidia Ipsum. Hemos recibido tu solicitud${
+        concept ? ` sobre: ${safeValue(concept)}` : ""
+      } y te responderemos en un plazo de 1 a 3 d?as h?biles.
     </p>
     <p style="margin: 0;">
       Mientras tanto, si deseas agregar más detalles puedes contestar este correo.
