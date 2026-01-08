@@ -74,7 +74,7 @@ const renderClientEmail = (name: string, concept?: string) => `
     <p style="margin: 0 0 12px;">
       Gracias por compartir tu idea con Lidia Ipsum. Hemos recibido tu solicitud${
         concept ? ` sobre: ${safeValue(concept)}` : ""
-      } y te responderemos en un plazo de 1 a 3 d?as h?biles.
+      } y te responderemos en un plazo de 1 a 3 d&iacute;as h&aacute;biles.
     </p>
     <p style="margin: 0;">
       Mientras tanto, si deseas agregar más detalles puedes contestar este correo.
