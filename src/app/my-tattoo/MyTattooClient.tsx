@@ -499,12 +499,12 @@ export default function MyTattooClient() {
             {application.status === "approved" &&
               reservation?.status !== "paid" &&
               reservation?.status !== "scheduled" && (
-                <div className="mt-6 space-y-4 text-sm text-white/70">
-                  <p>
+                <div className="mt-6 text-sm text-white/70">
+                  <p className="mb-2">
                     Tu solicitud ha sido aprobada. Por favor, realiza el pago de tu
                     anticipo para desbloquear el calendario de citas.
                   </p>
-                  <p className="text-xs text-white/60">
+                  <p className="mb-2 text-xs text-white/60">
                     Una vez realizado el anticipo, podras elegir tu fecha disponible en
                     el calendario. Las fechas se muestran en tiempo real segun
                     disponibilidad.
@@ -513,15 +513,15 @@ export default function MyTattooClient() {
                     type="button"
                     onClick={handleStartPayment}
                     disabled={isPaying}
-                    className="inline-flex items-center rounded-full bg-emerald-400/90 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-70"
+                    className="mt-4 inline-flex items-center rounded-full bg-emerald-400/90 px-5 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-70"
                   >
                     {isPaying ? "Iniciando pago..." : "Pagar anticipo"}
                   </button>
                   <a
                     href="mailto:hola@lidiaipsum.com"
-                    className="text-xs text-white/50 transition hover:text-white/70"
+                    className="mt-2 block text-[10px] text-white/50 transition hover:text-white/70"
                   >
-                    ?Tienes algun problema con el pago? Escribenos.
+                    ¿Tienes algun problema con el pago? Escribenos.
                   </a>
                 </div>
               )}
