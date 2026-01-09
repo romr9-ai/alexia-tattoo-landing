@@ -26,11 +26,28 @@ const normalizeBaseUrl = (value?: string) => {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 };
 
-const baseUrl =
-  normalizeBaseUrl(process.env.NEXT_PUBLIC_SITE_URL) ||
-  (process.env.NODE_ENV === "production"
+const defaultBaseUrl =
+  process.env.NODE_ENV === "production"
     ? "https://www.lidiaipsum.com"
-    : "http://localhost:3000");
+    : "http://localhost:3000";
+
+const getBaseUrl = () => {
+  const normalized = normalizeBaseUrl(process.env.NEXT_PUBLIC_SITE_URL);
+  if (!normalized) {
+    return defaultBaseUrl;
+  }
+  try {
+    const url = new URL(normalized);
+    if (!url.hostname.endsWith("lidiaipsum.com")) {
+      return defaultBaseUrl;
+    }
+    return normalized;
+  } catch {
+    return defaultBaseUrl;
+  }
+};
+
+const baseUrl = getBaseUrl();
 
 export async function POST(request: Request) {
   try {
