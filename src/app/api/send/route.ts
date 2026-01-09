@@ -16,6 +16,7 @@ type FormPayload = {
   phone_number?: string;
   tattoo_concept?: string;
   body_zone?: string;
+  body_zone_details?: string;
   size_category?: string;
   tattoo_style?: string;
   availability_note?: string;
@@ -62,7 +63,17 @@ const translatePhoneCountry = (value?: string) =>
   value ? phoneCountryLabels[value] ?? value : undefined;
 
 const insertApplication = async (payload: FormPayload) => {
-  const { error } = await supabase.from("applications").insert(payload);
+  let { error } = await supabase.from("applications").insert(payload);
+  if (!error) {
+    return;
+  }
+  const isMissingColumn =
+    "code" in error && typeof error.code === "string" && error.code === "42703";
+  if (!isMissingColumn) {
+    throw error;
+  }
+  const { body_zone_details, ...fallbackPayload } = payload;
+  ({ error } = await supabase.from("applications").insert(fallbackPayload));
   if (error) {
     throw error;
   }
@@ -213,6 +224,10 @@ const renderLidiaEmail = (data: FormPayload) => {
         <td style="padding: 6px 0;">${safeValue(data.body_zone)}</td>
       </tr>
       <tr>
+        <td style="padding: 6px 0; font-weight: 600;">Detalle zona</td>
+        <td style="padding: 6px 0;">${safeValue(data.body_zone_details)}</td>
+      </tr>
+      <tr>
         <td style="padding: 6px 0; font-weight: 600;">Tamaño</td>
         <td style="padding: 6px 0;">${safeValue(sizeCategory)}</td>
       </tr>
@@ -285,6 +300,7 @@ export async function POST(request: Request) {
         phone_number: data.phone_number,
         tattoo_concept: data.tattoo_concept,
         body_zone: data.body_zone,
+        body_zone_details: data.body_zone_details,
         size_category: data.size_category,
         tattoo_style: data.tattoo_style,
         availability_note: data.availability_note,

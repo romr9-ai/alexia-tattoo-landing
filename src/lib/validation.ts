@@ -85,6 +85,7 @@ export const sendPayloadSchema = z
     phone_number: optionalNonEmpty,
     tattoo_concept: optionalNonEmpty,
     body_zone: optionalNonEmpty,
+    body_zone_details: optionalStringAllowEmpty,
     size_category: optionalNonEmpty,
     tattoo_style: optionalNonEmpty,
     availability_note: optionalNonEmpty,
