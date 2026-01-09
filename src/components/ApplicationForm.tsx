@@ -570,24 +570,15 @@ export default function ApplicationForm() {
                       type="button"
                       onClick={() => setIsBodyGuideOpen((prev) => !prev)}
                       className="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white"
-                      aria-label="Guia de zonas"
+                      aria-label="Mensaje de ayuda"
                       aria-expanded={isBodyGuideOpen}
                     >
                       <Info className="h-4 w-4" />
                     </button>
                     {isBodyGuideOpen && (
                       <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-white/20 bg-[#0c0b12] p-4 text-xs text-white/80 shadow-[0_16px_48px_rgba(0,0,0,0.4)]">
-                        <p className="text-[10px] uppercase tracking-[0.3em] text-white/60">
-                          Guia visual rapida
-                        </p>
-                        <div className="mt-3 space-y-2">
-                          <p>Brazo: Hombro hasta el codo</p>
-                          <p>Antebrazo: Codo hasta la muneca</p>
-                          <p>Mano / Dedos: Palma, dorso o dedos</p>
-                          <p>Pierna: Muslo, rodilla o pantorrilla</p>
-                          <p>Espalda: Alta, media o baja</p>
-                          <p>Pecho / Abdomen: Esternon a ombligo</p>
-                        </div>
+                        Si lo deseas, puedes describir si la zona es interna, externa
+                        o si cubre toda la extremidad en el campo de texto.
                       </div>
                     )}
                   </div>
@@ -611,7 +602,7 @@ export default function ApplicationForm() {
               </div>
               <div className="space-y-2">
                 <label className="block text-xs uppercase tracking-[0.25em] text-white/70">
-                  Ayudame a ser mas precisa (Opcional)
+                  ¿Quieres especificar un poco más? (opcional)
                 </label>
                 <textarea
                   name="body_zone_details"
@@ -619,8 +610,11 @@ export default function ApplicationForm() {
                   onChange={handleChange}
                   rows={3}
                   className="w-full resize-none rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/70 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
-                  placeholder="Ej: Quiero que rodee todo el antebrazo, o solo la parte interna del biceps, o que suba del hombro hacia el cuello..."
+                  placeholder="Ej: ambas manos, solo los dedos, todo el antebrazo exterior, media manga hasta el codo, que rodee la pierna, etc."
                 />
+                <p className="text-xs text-white/70">
+                  No necesitas ser precisa; descríbelo con tus palabras.
+                </p>
               </div>
             </motion.div>
           )}
