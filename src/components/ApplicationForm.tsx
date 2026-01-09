@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Info,
   ImagePlus,
   X,
   Send,
@@ -20,6 +21,7 @@ type FormState = {
   phone_number: string;
   tattoo_concept: string;
   body_zone: string;
+  body_zone_details: string;
   size_category: "small_1000" | "medium_3000" | "large_5000";
   tattoo_style: string;
   availability_note: string;
@@ -33,6 +35,7 @@ const initialState: FormState = {
   phone_number: "",
   tattoo_concept: "",
   body_zone: "",
+  body_zone_details: "",
   size_category: "small_1000",
   tattoo_style: "",
   availability_note: "",
@@ -64,38 +67,14 @@ const styleOptions = [
   "Crayon style",
 ];
 
-const bodyZoneGroups = [
-  {
-    label: "Brazo",
-    options: [
-      "Brazo superior",
-      "Brazo superior interno",
-      "Antebrazo exterior",
-      "Antebrazo interno",
-    ],
-  },
-  {
-    label: "Pierna",
-    options: [
-      "Muslo frontal/ pierna",
-      "Muslo atras / pierna",
-      "Espinilla / pierna",
-      "Pantorrilla / pierna",
-      "Toda la pierna",
-    ],
-  },
-  {
-    label: "Torso",
-    options: ["Cadera", "Pecho", "Costillas", "Abdomen"],
-  },
-  {
-    label: "Espalda",
-    options: ["Espalda superior", "Espalda baja", "Toda la espalda"],
-  },
-  {
-    label: "Mano",
-    options: ["Manos"],
-  },
+const bodyZoneOptions = [
+  "Brazo",
+  "Antebrazo",
+  "Mano / Dedos",
+  "Pierna",
+  "Espalda",
+  "Pecho / Abdomen",
+  "Otro",
 ];
 
 const phoneCountryOptions: { value: FormState["phone_country"]; label: string }[] = [
@@ -112,10 +91,10 @@ export default function ApplicationForm() {
   const [formData, setFormData] = useState<FormState>(initialState);
   const [referenceImages, setReferenceImages] = useState<string[]>([]);
   const [step, setStep] = useState(0);
-  const [selectedBodyArea, setSelectedBodyArea] = useState("");
   const [isAnimatingOut, setIsAnimatingOut] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isBodyGuideOpen, setIsBodyGuideOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<
@@ -259,7 +238,6 @@ export default function ApplicationForm() {
   const resetForm = () => {
     setFormData(initialState);
     setReferenceImages([]);
-    setSelectedBodyArea("");
   };
 
   const handleReturnHome = () => {
@@ -277,10 +255,7 @@ export default function ApplicationForm() {
       );
     }
     if (currentStep === 2) {
-      return (
-        selectedBodyArea.trim().length > 0 &&
-        formData.body_zone.trim().length > 0
-      );
+      return formData.body_zone.trim().length > 0;
     }
     if (currentStep === 3) {
       return (
@@ -586,70 +561,61 @@ export default function ApplicationForm() {
               className="space-y-6"
             >
               <div className="space-y-3">
-                <p className="text-sm text-white/85">
-                  En que zona principal te tatuarias?
-                </p>
-                {!selectedBodyArea ? (
-                  <div className="grid gap-3 md:grid-cols-3">
-                    {bodyZoneGroups.map((group) => (
-                      <button
-                        key={group.label}
-                        type="button"
-                        onClick={() => {
-                          setSelectedBodyArea(group.label);
-                          handleSelect("body_zone", "");
-                        }}
-                        className="rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-left text-xs text-white/90 transition hover:bg-white/20"
-                      >
-                        {group.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="rounded-2xl border border-white/70 bg-white/30 px-4 py-2 text-xs text-white">
-                      {selectedBodyArea}
-                    </span>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-white/85">
+                    En que zona te tatuarias?
+                  </p>
+                  <div className="relative">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedBodyArea("");
-                        handleSelect("body_zone", "");
-                      }}
-                      className="text-xs uppercase tracking-[0.25em] text-white/80 transition hover:text-white"
+                      onClick={() => setIsBodyGuideOpen((prev) => !prev)}
+                      className="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 p-2 text-white/80 transition hover:bg-white/20 hover:text-white"
+                      aria-label="Mensaje de ayuda"
+                      aria-expanded={isBodyGuideOpen}
                     >
-                      Cambiar zona
+                      <Info className="h-4 w-4" />
                     </button>
-                  </div>
-                )}
-              </div>
-              {selectedBodyArea && (
-                <div className="space-y-3">
-                  <p className="text-sm text-white/85">
-                    {`Selecciona la zona especifica de ${selectedBodyArea}`}
-                  </p>
-                  <div className="grid gap-3 md:grid-cols-3">
-                    {(
-                      bodyZoneGroups.find(
-                        (group) => group.label === selectedBodyArea
-                      )?.options ?? []
-                    ).map((option) => (
-                      <button
-                        key={option}
-                        type="button"
-                        onClick={() => handleSelect("body_zone", option)}
-                        className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
-                          formData.body_zone === option
-                            ? "border-white/70 bg-white/30 text-white"
-                          : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
-                        }`}
-                      >
-                        {option}
-                      </button>
-                    ))}
+                    {isBodyGuideOpen && (
+                      <div className="absolute right-0 z-20 mt-2 w-64 rounded-2xl border border-white/20 bg-[#0c0b12] p-4 text-xs text-white/80 shadow-[0_16px_48px_rgba(0,0,0,0.4)]">
+                        Si lo deseas, puedes describir si la zona es interna, externa
+                        o si cubre toda la extremidad en el campo de texto.
+                      </div>
+                    )}
                   </div>
                 </div>
-              )}
+                <div className="grid gap-3 md:grid-cols-3">
+                  {bodyZoneOptions.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => handleSelect("body_zone", option)}
+                      className={`rounded-2xl border px-4 py-3 text-left text-xs transition ${
+                        formData.body_zone === option
+                          ? "border-white/70 bg-white/30 text-white"
+                          : "border-white/30 bg-white/10 text-white/90 hover:bg-white/20"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="block text-xs uppercase tracking-[0.25em] text-white/70">
+                  ¿Quieres especificar un poco más? (opcional)
+                </label>
+                <textarea
+                  name="body_zone_details"
+                  value={formData.body_zone_details}
+                  onChange={handleChange}
+                  rows={3}
+                  className="w-full resize-none rounded-2xl border border-white/30 bg-white/10 px-4 py-3 text-sm text-white placeholder:text-white/70 outline-none transition focus:border-white/70 focus:ring-2 focus:ring-white/40"
+                  placeholder="Ej: ambas manos, solo los dedos, todo el antebrazo exterior, media manga hasta el codo, que rodee la pierna, etc."
+                />
+                <p className="text-xs text-white/70">
+                  No necesitas ser precisa; descríbelo con tus palabras.
+                </p>
+              </div>
             </motion.div>
           )}
 
