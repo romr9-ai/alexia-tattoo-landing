@@ -76,6 +76,11 @@ export default function DashboardClient({
   const [rejectReason, setRejectReason] = useState("agenda_llena");
   const [rejectOtherReason, setRejectOtherReason] = useState("");
   const [isPending, startTransition] = useTransition();
+  const [resendState, setResendState] = useState<{
+    id: string | number;
+    status: "loading" | "success" | "error";
+    message?: string;
+  } | null>(null);
 
   useEffect(() => {
     setLocalNote("");
@@ -93,6 +98,37 @@ export default function DashboardClient({
       }
       setRejectingId(null);
     });
+  };
+
+  const handleResendEmail = async (applicationId: string | number) => {
+    setResendState({ id: applicationId, status: "loading" });
+
+    try {
+      const response = await fetch("/api/applications/resend-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ applicationId: String(applicationId) }),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(errorBody || "No se pudo reenviar el correo.");
+      }
+
+      setResendState({
+        id: applicationId,
+        status: "success",
+        message: "Correo reenviado.",
+      });
+      window.alert("Correo reenviado.");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo reenviar el correo.";
+      setResendState({ id: applicationId, status: "error", message });
+      window.alert(message);
+    }
   };
 
   return (
@@ -261,27 +297,57 @@ export default function DashboardClient({
               )}
 
               {isHistory ? (
-                <span
-                  className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] ${
-                    application.status === "paid"
-                      ? "bg-blue-500/15 text-blue-200"
+                <div className="flex flex-wrap items-center gap-3">
+                  <span
+                    className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] ${
+                      application.status === "paid"
+                        ? "bg-blue-500/15 text-blue-200"
+                        : application.status === "approved"
+                          ? "bg-emerald-400/15 text-emerald-200"
+                          : "bg-red-400/15 text-red-200"
+                    }`}
+                  >
+                    {application.status === "paid"
+                      ? "Pago registrado"
                       : application.status === "approved"
-                        ? "bg-emerald-400/15 text-emerald-200"
-                        : "bg-red-400/15 text-red-200"
-                  }`}
-                >
-                  {application.status === "paid"
-                    ? "Pago registrado"
-                    : application.status === "approved"
-                      ? "Aprobada"
-                      : "Rechazada"}
-                </span>
+                        ? "Aprobada"
+                        : "Rechazada"}
+                  </span>
+                  {application.status === "approved" && (
+                    <button
+                      type="button"
+                      onClick={() => handleResendEmail(application.id)}
+                      disabled={
+                        resendState?.id === application.id &&
+                        resendState.status === "loading"
+                      }
+                      className="rounded-full border border-emerald-300/40 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-emerald-100 transition hover:border-emerald-200/70 hover:text-emerald-50 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {resendState?.id === application.id &&
+                      resendState.status === "loading"
+                        ? "Reenviando..."
+                        : "Reenviar correo"}
+                    </button>
+                  )}
+                </div>
               ) : (
                 <ApproveButton
                   applicationId={application.id}
                   currentSize={application.assigned_size}
                 />
               )}
+              {resendState?.id === application.id &&
+                resendState.status === "error" && (
+                  <p className="rounded-2xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-[11px] text-red-200">
+                    {resendState.message}
+                  </p>
+                )}
+              {resendState?.id === application.id &&
+                resendState.status === "success" && (
+                  <p className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-3 py-2 text-[11px] text-emerald-200">
+                    {resendState.message}
+                  </p>
+                )}
             </div>
           </article>
           );
