@@ -57,6 +57,10 @@ export const approvePayloadSchema = z.object({
   ),
 });
 
+export const resendApprovalPayloadSchema = z.object({
+  applicationId: z.string().trim().min(1, "applicationId es requerido."),
+});
+
 export const confirmBookingPayloadSchema = z.object({
   email: emailSchema,
   booking_code: bookingCodeSchema,
@@ -123,6 +127,7 @@ export type CheckoutPayload = z.infer<typeof checkoutPayloadSchema>;
 export type MyTattooLookupPayload = z.infer<typeof myTattooLookupSchema>;
 export type RecoverPayload = z.infer<typeof recoverPayloadSchema>;
 export type ApprovePayload = z.infer<typeof approvePayloadSchema>;
+export type ResendApprovalPayload = z.infer<typeof resendApprovalPayloadSchema>;
 export type ConfirmBookingPayload = z.infer<typeof confirmBookingPayloadSchema>;
 export type SendPayload = z.infer<typeof sendPayloadSchema>;
 export type CheckoutVerifyPayload = z.infer<typeof checkoutVerifySchema>;
