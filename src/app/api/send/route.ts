@@ -63,20 +63,29 @@ const translatePhoneCountry = (value?: string) =>
   value ? phoneCountryLabels[value] ?? value : undefined;
 
 const insertApplication = async (payload: FormPayload) => {
-  let { error } = await supabase.from("applications").insert(payload);
-  if (!error) {
-    return;
+  let insertPayload: FormPayload = { ...payload };
+  const maxAttempts = Object.keys(insertPayload).length + 1;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const { error } = await supabase.from("applications").insert(insertPayload);
+    if (!error) {
+      return;
+    }
+    const isMissingColumn =
+      "code" in error && typeof error.code === "string" && error.code === "42703";
+    if (!isMissingColumn) {
+      throw error;
+    }
+    const missingColumnMatch = /column "([^"]+)"/.exec(error.message ?? "");
+    const missingColumn = missingColumnMatch?.[1];
+    if (!missingColumn || !(missingColumn in insertPayload)) {
+      throw error;
+    }
+    const { [missingColumn]: _removed, ...rest } = insertPayload;
+    insertPayload = rest;
   }
-  const isMissingColumn =
-    "code" in error && typeof error.code === "string" && error.code === "42703";
-  if (!isMissingColumn) {
-    throw error;
-  }
-  const { body_zone_details, ...fallbackPayload } = payload;
-  ({ error } = await supabase.from("applications").insert(fallbackPayload));
-  if (error) {
-    throw error;
-  }
+
+  throw new Error("No se pudo guardar la solicitud en la base de datos.");
 };
 
 const renderClientEmail = (name: string, concept?: string) => `
@@ -400,6 +409,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    console.error("Error enviando solicitud de tatuaje:", error);
     return NextResponse.json(
       {
         ok: false,
