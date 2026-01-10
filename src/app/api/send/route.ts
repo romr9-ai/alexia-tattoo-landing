@@ -63,11 +63,13 @@ const translatePhoneCountry = (value?: string) =>
   value ? phoneCountryLabels[value] ?? value : undefined;
 
 const insertApplication = async (payload: FormPayload) => {
-  let insertPayload: FormPayload = { ...payload };
+  let insertPayload: Record<string, unknown> = { ...payload };
   const maxAttempts = Object.keys(insertPayload).length + 1;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-    const { error } = await supabase.from("applications").insert(insertPayload);
+    const { error } = await supabase
+      .from("applications")
+      .insert(insertPayload as FormPayload);
     if (!error) {
       return;
     }
@@ -81,8 +83,7 @@ const insertApplication = async (payload: FormPayload) => {
     if (!missingColumn || !(missingColumn in insertPayload)) {
       throw error;
     }
-    const { [missingColumn]: _removed, ...rest } = insertPayload;
-    insertPayload = rest;
+    delete insertPayload[missingColumn];
   }
 
   throw new Error("No se pudo guardar la solicitud en la base de datos.");
