@@ -449,10 +449,10 @@ export default function DashboardClient({
           onClick={() => setSelectedApplication(null)}
         >
           <div
-            className="w-full max-w-xl rounded-3xl border border-white/10 bg-[#0c0b12] p-8 text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)]"
+            className="flex w-full max-w-xl flex-col rounded-3xl border border-white/10 bg-[#0c0b12] p-8 text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)] max-h-[90vh]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-shrink-0 items-start justify-between gap-4">
               <div>
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">
                   Detalles de la solicitud
@@ -470,7 +470,7 @@ export default function DashboardClient({
               </button>
             </div>
 
-            <div className="mt-6 grid gap-4 text-sm text-white/80">
+            <div className="mt-6 grid flex-1 gap-4 overflow-y-auto pr-2 text-sm text-white/80">
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">
                   Email
