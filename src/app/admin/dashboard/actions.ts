@@ -42,7 +42,7 @@ export async function rejectApplication(
       .from("applications")
       .update({ status: "rejected" })
       .eq("id", applicationId)
-      .eq("status", "pending");
+      .in("status", ["pending", "needs_info"]);
 
     if (error) {
       return { ok: false, error: error.message };

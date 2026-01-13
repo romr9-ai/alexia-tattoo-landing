@@ -61,6 +61,14 @@ export const resendApprovalPayloadSchema = z.object({
   applicationId: z.string().trim().min(1, "applicationId es requerido."),
 });
 
+export const requestInfoPayloadSchema = z.object({
+  applicationId: z.string().trim().min(1, "applicationId es requerido."),
+  info_request_note: z
+    .string()
+    .trim()
+    .min(1, "Debes agregar una nota para solicitar informacion."),
+});
+
 export const confirmBookingPayloadSchema = z.object({
   email: emailSchema,
   booking_code: bookingCodeSchema,
@@ -74,6 +82,7 @@ export const sendPayloadSchema = z
       .enum([
         "application_received",
         "application_approved",
+        "application_needs_info",
         "payment_confirmed",
         "booking_code_recovery",
       ])
@@ -94,6 +103,7 @@ export const sendPayloadSchema = z
     booking_code: optionalNonEmpty,
     portal_link: optionalNonEmpty,
     total_price: z.number().int().positive().optional(),
+    info_request_note: optionalNonEmpty,
   })
   .superRefine((data, ctx) => {
     if (data.type !== "application_received" && !data.booking_code) {
@@ -108,6 +118,13 @@ export const sendPayloadSchema = z
         code: z.ZodIssueCode.custom,
         path: ["total_price"],
         message: "total_price es requerido.",
+      });
+    }
+    if (data.type === "application_needs_info" && !data.info_request_note) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["info_request_note"],
+        message: "info_request_note es requerido.",
       });
     }
   });
@@ -129,6 +146,7 @@ export type MyTattooLookupPayload = z.infer<typeof myTattooLookupSchema>;
 export type RecoverPayload = z.infer<typeof recoverPayloadSchema>;
 export type ApprovePayload = z.infer<typeof approvePayloadSchema>;
 export type ResendApprovalPayload = z.infer<typeof resendApprovalPayloadSchema>;
+export type RequestInfoPayload = z.infer<typeof requestInfoPayloadSchema>;
 export type ConfirmBookingPayload = z.infer<typeof confirmBookingPayloadSchema>;
 export type SendPayload = z.infer<typeof sendPayloadSchema>;
 export type CheckoutVerifyPayload = z.infer<typeof checkoutVerifySchema>;

@@ -116,10 +116,17 @@ export async function POST(request: Request) {
     }
 
     const { applicationId, size, total_price } = payload.data;
+    const quotedAt = new Date().toISOString();
 
     let { data, error } = await supabaseAdmin
       .from("applications")
-      .update({ assigned_size: size, status: "approved", total_price })
+      .update({
+        assigned_size: size,
+        status: "approved",
+        total_price,
+        quoted_price: total_price,
+        quoted_at: quotedAt,
+      })
       .eq("id", applicationId)
       .eq("status", "pending")
       .select("id, client_name, email, tattoo_concept");
@@ -127,7 +134,12 @@ export async function POST(request: Request) {
     if (error && "code" in error && error.code === "42703") {
       ({ data, error } = await supabaseAdmin
         .from("applications")
-        .update({ assigned_size: size, status: "approved" })
+        .update({
+          assigned_size: size,
+          status: "approved",
+          quoted_price: total_price,
+          quoted_at: quotedAt,
+        })
         .eq("id", applicationId)
         .eq("status", "pending")
         .select("id, client_name, email, tattoo_concept"));

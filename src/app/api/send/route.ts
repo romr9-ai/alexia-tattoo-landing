@@ -145,6 +145,23 @@ const renderApprovalEmail = (portalLink: string, totalPrice: number) => {
 `;
 };
 
+const renderNeedsInfoEmail = (name: string, note: string) => `
+  <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+    <p style="margin: 0 0 12px;">Hola ${name},</p>
+    <p style="margin: 0 0 12px;">
+      Gracias por tu solicitud. Para poder cotizar correctamente tu tatuaje,
+      necesito un poco mas de informacion:
+    </p>
+    <p style="margin: 0 0 12px; padding: 12px 16px; background: #f3f4f6; border-radius: 12px;">
+      &ldquo;${note}&rdquo;
+    </p>
+    <p style="margin: 0 0 12px;">
+      Puedes responder este correo o volver a enviar tu solicitud con los detalles faltantes.
+    </p>
+    <p style="margin: 24px 0 0;">Lidia</p>
+  </div>
+`;
+
 const renderPaymentConfirmedEmail = (
   name: string,
   bookingCode: string,
@@ -360,6 +377,21 @@ export async function POST(request: Request) {
         to: clientEmail,
         subject: "¡Tu propuesta ha sido aprobada! 🖤 Pasos para agendar tu cita",
         html: renderApprovalEmail(portalLink, totalPrice),
+      });
+    } else if (type === "application_needs_info") {
+      const infoNote = data.info_request_note?.trim();
+      if (!infoNote) {
+        return NextResponse.json(
+          { ok: false, error: "info_request_note es requerido." },
+          { status: 400 }
+        );
+      }
+
+      await resend.emails.send({
+        from: "Lidia Ipsum <hola@lidiaipsum.com>",
+        to: clientEmail,
+        subject: "Necesitamos un poco mas de informacion sobre tu tatuaje",
+        html: renderNeedsInfoEmail(clientName, infoNote),
       });
     } else if (type === "payment_confirmed") {
       const bookingCode = data.booking_code?.trim().toUpperCase();

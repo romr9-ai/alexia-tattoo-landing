@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import ApproveButton from "@/components/ApproveButton";
 import { rejectApplication } from "./actions";
 
@@ -18,11 +19,12 @@ type ApplicationRow = {
   chosen_package: string | null;
   reference_images: string[] | null;
   assigned_size: "small" | "medium" | "large" | null;
-  status: "pending" | "approved" | "paid" | "rejected" | null;
+  status: "pending" | "approved" | "paid" | "rejected" | "needs_info" | null;
   created_at?: string | null;
   quoted_price: number | null;
   quote_notes: string | null;
   quoted_at: string | null;
+  info_request_note: string | null;
 };
 
 type DashboardClientProps = {
@@ -77,15 +79,19 @@ export default function DashboardClient({
   applications,
   isHistory,
 }: DashboardClientProps) {
+  const router = useRouter();
   const now = new Date();
   const todayCount = applications.filter((application) => {
-    if (application.status !== "pending" || !application.created_at) {
+    if (
+      (application.status !== "pending" && application.status !== "needs_info") ||
+      !application.created_at
+    ) {
       return false;
     }
     return new Date(application.created_at).toDateString() === now.toDateString();
   }).length;
   const weekCount = applications.filter((application) => {
-    if (application.status !== "pending") {
+    if (application.status !== "pending" && application.status !== "needs_info") {
       return false;
     }
     if (!application.created_at) {
@@ -103,6 +109,10 @@ export default function DashboardClient({
   const [rejectDialogId, setRejectDialogId] = useState<string | number | null>(null);
   const [rejectReason, setRejectReason] = useState("agenda_llena");
   const [rejectOtherReason, setRejectOtherReason] = useState("");
+  const [infoDialogId, setInfoDialogId] = useState<string | number | null>(null);
+  const [infoRequestNote, setInfoRequestNote] = useState("");
+  const [infoRequestError, setInfoRequestError] = useState<string | null>(null);
+  const [isRequestingInfo, setIsRequestingInfo] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [resendState, setResendState] = useState<{
     id: string | number;
@@ -162,6 +172,45 @@ export default function DashboardClient({
           : "No se pudo reenviar el correo.";
       setResendState({ id: applicationId, status: "error", message });
       window.alert(message);
+    }
+  };
+
+  const handleRequestInfo = async (applicationId: string | number) => {
+    const trimmedNote = infoRequestNote.trim();
+    if (!trimmedNote) {
+      setInfoRequestError("Escribe la informacion que necesitas.");
+      return;
+    }
+
+    setInfoRequestError(null);
+    setIsRequestingInfo(true);
+
+    try {
+      const response = await fetch("/api/applications/request-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          applicationId: String(applicationId),
+          info_request_note: trimmedNote,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(errorBody || "No se pudo solicitar informacion.");
+      }
+
+      setInfoDialogId(null);
+      setInfoRequestNote("");
+      router.refresh();
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "No se pudo solicitar informacion.";
+      setInfoRequestError(message);
+    } finally {
+      setIsRequestingInfo(false);
     }
   };
 
@@ -308,6 +357,19 @@ export default function DashboardClient({
                 >
                   Ver Detalles
                 </button>
+                {!isHistory && application.status === "pending" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInfoDialogId(application.id);
+                      setInfoRequestNote("");
+                      setInfoRequestError(null);
+                    }}
+                    className="rounded-full border border-blue-300/40 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-blue-100 transition hover:border-blue-200/70 hover:text-blue-50"
+                  >
+                    Pedir mas informacion
+                  </button>
+                )}
                 {!isHistory && (
                   <button
                     type="button"
@@ -325,6 +387,18 @@ export default function DashboardClient({
                   </button>
                 )}
               </div>
+
+              {application.status === "needs_info" && (
+                <div className="space-y-2 rounded-2xl border border-amber-300/30 bg-amber-400/10 px-4 py-3 text-xs text-amber-100">
+                  <span className="inline-flex items-center rounded-full bg-amber-400/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-100">
+                    Falta informacion
+                  </span>
+                  <p className="text-[11px] text-amber-100/90">
+                    {application.info_request_note?.trim() ||
+                      "Solicitud marcada como falta informacion."}
+                  </p>
+                </div>
+              )}
 
               {rejectError && (
                 <p className="rounded-2xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-[11px] text-red-200">
@@ -381,6 +455,7 @@ export default function DashboardClient({
                 <ApproveButton
                   applicationId={application.id}
                   currentSize={application.assigned_size}
+                  disabled={application.status === "needs_info"}
                 />
               )}
               {resendState?.id === application.id &&
@@ -490,6 +565,50 @@ export default function DashboardClient({
         </div>
       )}
 
+      {infoDialogId !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6 py-10"
+          onClick={() => setInfoDialogId(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-white/10 bg-[#0c0b12] p-6 text-white shadow-[0_24px_80px_rgba(0,0,0,0.6)]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+              Pedir mas informacion
+            </p>
+            <textarea
+              className="mt-4 min-h-[140px] w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition focus:border-white/40"
+              placeholder="Ej: Para poder cotizar necesito referencias visuales y confirmar el tamaño aproximado del tatuaje."
+              value={infoRequestNote}
+              onChange={(event) => setInfoRequestNote(event.target.value)}
+            />
+            {infoRequestError && (
+              <p className="mt-3 rounded-2xl border border-red-400/40 bg-red-400/10 px-3 py-2 text-[11px] text-red-200">
+                {infoRequestError}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => infoDialogId && handleRequestInfo(infoDialogId)}
+                disabled={isRequestingInfo}
+                className="rounded-full border border-blue-300/40 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-blue-100 transition hover:border-blue-200/70 hover:text-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isRequestingInfo ? "Enviando..." : "Enviar solicitud"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInfoDialogId(null)}
+                className="rounded-full border border-white/20 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-white/70 transition hover:text-white"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {selectedApplication && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-6 py-10"
@@ -560,6 +679,17 @@ export default function DashboardClient({
                   {selectedApplication.availability_note ?? "No especificado"}
                 </p>
               </div>
+              {selectedApplication.status === "needs_info" && (
+                <div className="rounded-2xl border border-amber-300/30 bg-amber-400/10 px-4 py-3 text-amber-100">
+                  <p className="text-xs uppercase tracking-[0.3em] text-amber-100/80">
+                    Falta informacion
+                  </p>
+                  <p className="mt-2 text-sm">
+                    {selectedApplication.info_request_note?.trim() ||
+                      "Esta solicitud esta marcada como falta informacion."}
+                  </p>
+                </div>
+              )}
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">
                   Cotización

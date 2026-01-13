@@ -16,10 +16,11 @@ type ApplicationRow = {
   phone_number: string | null;
   availability_note: string | null;
   assigned_size: "small" | "medium" | "large" | null;
-  status: "pending" | "approved" | "paid" | "rejected" | null;
+  status: "pending" | "approved" | "paid" | "rejected" | "needs_info" | null;
   quoted_price: number | null;
   quote_notes: string | null;
   quoted_at: string | null;
+  info_request_note: string | null;
 };
 
 type DashboardProps = {
@@ -32,17 +33,38 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   const isHistory = view === "history";
 
   const supabase = await createSupabaseServerClient();
-  const query = supabase
-    .from("applications")
-    .select(
-      "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status, email, instagram_handle, phone_country, phone_number, availability_note, quoted_price, quote_notes, quoted_at"
-    )
-    .order("created_at", { ascending: false });
-  const { data, error } = isHistory
-    ? await query.in("status", ["approved", "paid", "rejected"])
-    : await query.eq("status", "pending");
+  const baseSelect =
+    "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status, email, instagram_handle, phone_country, phone_number, availability_note";
+  const quoteSelect = `${baseSelect}, quoted_price, quote_notes, quoted_at, info_request_note`;
+  const fetchApplications = async (selectFields: string) => {
+    const query = supabase
+      .from("applications")
+      .select(selectFields)
+      .order("created_at", { ascending: false });
+    return isHistory
+      ? await query.in("status", ["approved", "paid", "rejected"])
+      : await query.in("status", ["pending", "needs_info"]);
+  };
 
-  const applications = (data ?? []) as ApplicationRow[];
+  let { data, error } = await fetchApplications(quoteSelect);
+  const missingQuoteColumns =
+    error?.message &&
+    ["quoted_price", "quote_notes", "quoted_at", "info_request_note"].some((column) =>
+      error?.message?.includes(column)
+    );
+  if (missingQuoteColumns) {
+    ({ data, error } = await fetchApplications(baseSelect));
+  }
+
+  const applications = (data ?? []).map((row) => ({
+    ...row,
+    quoted_price:
+      typeof row.quoted_price === "number" ? row.quoted_price : null,
+    quote_notes: typeof row.quote_notes === "string" ? row.quote_notes : null,
+    quoted_at: typeof row.quoted_at === "string" ? row.quoted_at : null,
+    info_request_note:
+      typeof row.info_request_note === "string" ? row.info_request_note : null,
+  })) as ApplicationRow[];
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
