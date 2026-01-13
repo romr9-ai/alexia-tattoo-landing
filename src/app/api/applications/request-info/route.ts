@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Resend } from "resend";
 import { createSupabaseServerClient } from "../../../../lib/supabaseServer";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import {
@@ -8,34 +9,38 @@ import {
 } from "@/lib/validation";
 
 const adminEmail = process.env.ADMIN_EMAIL?.toLowerCase();
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+const renderNeedsInfoEmail = (name: string, note: string) => `
+  <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+    <p style="margin: 0 0 12px;">Hola ${name},</p>
+    <p style="margin: 0 0 12px;">
+      Gracias por tu solicitud. Para poder cotizar correctamente tu tatuaje,
+      necesito un poco mas de informacion:
+    </p>
+    <p style="margin: 0 0 12px; padding: 12px 16px; background: #f3f4f6; border-radius: 12px;">
+      &ldquo;${note}&rdquo;
+    </p>
+    <p style="margin: 0 0 12px;">
+      Puedes responder este correo o volver a enviar tu solicitud con los detalles faltantes.
+    </p>
+    <p style="margin: 24px 0 0;">Lidia</p>
+  </div>
+`;
 
 const sendEmail = async (
   payload: {
-    type: "application_needs_info";
     client_name: string;
     email: string;
     info_request_note: string;
   },
-  origin: string
 ) => {
-  const sendUrl = new URL("/api/send", origin).toString();
-  const response = await fetch(sendUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+  await resend.emails.send({
+    from: "Lidia Ipsum <hola@lidiaipsum.com>",
+    to: payload.email,
+    subject: "Necesitamos un poco mas de informacion sobre tu tatuaje",
+    html: renderNeedsInfoEmail(payload.client_name, payload.info_request_note),
   });
-
-  if (!response.ok) {
-    const errorBody = await response.text();
-    console.error(
-      "Request info email failed:",
-      response.status,
-      errorBody,
-      "url:",
-      sendUrl
-    );
-    throw new Error(`Error ${response.status} enviando correo: ${errorBody}`);
-  }
 };
 
 export async function POST(request: Request) {
@@ -162,17 +167,13 @@ export async function POST(request: Request) {
     }
 
     const clientName = updatedRow.client_name?.trim() || "Hola";
-    const origin = new URL(request.url).origin;
-
     try {
       await sendEmail(
         {
-          type: "application_needs_info",
           client_name: clientName,
           email: clientEmail,
           info_request_note,
-        },
-        origin
+        }
       );
     } catch (error) {
       console.error("Request info email failed:", error);
