@@ -56,15 +56,19 @@ export default async function AdminDashboardPage(props: DashboardProps) {
     ({ data, error } = await fetchApplications(baseSelect));
   }
 
-  const applications = (data ?? []).map((row) => ({
-    ...row,
-    quoted_price:
-      typeof row.quoted_price === "number" ? row.quoted_price : null,
-    quote_notes: typeof row.quote_notes === "string" ? row.quote_notes : null,
-    quoted_at: typeof row.quoted_at === "string" ? row.quoted_at : null,
-    info_request_note:
-      typeof row.info_request_note === "string" ? row.info_request_note : null,
-  })) as ApplicationRow[];
+  const rows = Array.isArray(data) ? data : [];
+  const applications = rows.map((row) => {
+    const record = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
+    return {
+      ...(record as ApplicationRow),
+      quoted_price:
+        typeof record.quoted_price === "number" ? record.quoted_price : null,
+      quote_notes: typeof record.quote_notes === "string" ? record.quote_notes : null,
+      quoted_at: typeof record.quoted_at === "string" ? record.quoted_at : null,
+      info_request_note:
+        typeof record.info_request_note === "string" ? record.info_request_note : null,
+    };
+  }) as ApplicationRow[];
 
   return (
     <main className="min-h-screen bg-[#07060a] text-white">
