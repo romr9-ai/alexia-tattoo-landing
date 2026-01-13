@@ -20,6 +20,9 @@ type ApplicationRow = {
   assigned_size: "small" | "medium" | "large" | null;
   status: "pending" | "approved" | "paid" | "rejected" | null;
   created_at?: string | null;
+  quoted_price: number | null;
+  quote_notes: string | null;
+  quoted_at: string | null;
 };
 
 type DashboardClientProps = {
@@ -43,6 +46,31 @@ const formatPhone = (country?: string | null, number?: string | null) => {
         ? "+1"
         : "";
   return `${dial}${dial ? " " : ""}${number}`;
+};
+
+const formatQuoteAmount = (amount?: number | null) => {
+  if (typeof amount !== "number" || Number.isNaN(amount)) {
+    return null;
+  }
+  const formatted = new Intl.NumberFormat("es-MX", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(amount);
+  return `$${formatted} MXN`;
+};
+
+const formatQuoteDate = (value?: string | null) => {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return date.toLocaleString("es-MX", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 };
 
 export default function DashboardClient({
@@ -81,6 +109,12 @@ export default function DashboardClient({
     status: "loading" | "success" | "error";
     message?: string;
   } | null>(null);
+  const selectedQuoteAmount = selectedApplication
+    ? formatQuoteAmount(selectedApplication.quoted_price)
+    : null;
+  const selectedQuoteDate = selectedApplication
+    ? formatQuoteDate(selectedApplication.quoted_at)
+    : null;
 
   useEffect(() => {
     setLocalNote("");
@@ -147,6 +181,8 @@ export default function DashboardClient({
           const badges: { label: string; className: string }[] = [];
           const bodyZone = application.body_zone?.toLowerCase() ?? "";
           const concept = application.tattoo_concept?.trim() ?? "";
+          const quoteAmount = formatQuoteAmount(application.quoted_price);
+          const hasQuote = typeof application.quoted_price === "number";
 
           if (application.reference_images?.length) {
             badges.push({
@@ -312,6 +348,17 @@ export default function DashboardClient({
                       : application.status === "approved"
                         ? "Aprobada"
                         : "Rechazada"}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] ${
+                      hasQuote
+                        ? "bg-amber-400/15 text-amber-200"
+                        : "bg-white/10 text-white/60"
+                    }`}
+                  >
+                    {hasQuote && quoteAmount
+                      ? `Cotizada: ${quoteAmount}`
+                      : "Sin cotización"}
                   </span>
                   {application.status === "approved" && (
                     <button
@@ -512,6 +559,32 @@ export default function DashboardClient({
                 <p className="mt-2">
                   {selectedApplication.availability_note ?? "No especificado"}
                 </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <p className="text-xs uppercase tracking-[0.3em] text-white/60">
+                  Cotización
+                </p>
+                {typeof selectedApplication.quoted_price === "number" ? (
+                  <div className="mt-2 space-y-2">
+                    <p className="text-base font-semibold text-white">
+                      {selectedQuoteAmount ?? "Monto no disponible"}
+                    </p>
+                    {selectedApplication.quote_notes?.trim() && (
+                      <p className="text-sm text-white/80">
+                        {selectedApplication.quote_notes}
+                      </p>
+                    )}
+                    {selectedQuoteDate && (
+                      <p className="text-xs text-white/60">
+                        Enviada: {selectedQuoteDate}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-white/70">
+                    Esta solicitud aún no ha sido cotizada.
+                  </p>
+                )}
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">
