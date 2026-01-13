@@ -119,6 +119,10 @@ export default function DashboardClient({
     status: "loading" | "success" | "error";
     message?: string;
   } | null>(null);
+  const infoDialogApplication =
+    infoDialogId === null
+      ? null
+      : applications.find((application) => application.id === infoDialogId) ?? null;
   const selectedQuoteAmount = selectedApplication
     ? formatQuoteAmount(selectedApplication.quoted_price)
     : null;
@@ -357,17 +361,21 @@ export default function DashboardClient({
                 >
                   Ver Detalles
                 </button>
-                {!isHistory && application.status === "pending" && (
+                {!isHistory &&
+                  (application.status === "pending" ||
+                    application.status === "needs_info") && (
                   <button
                     type="button"
                     onClick={() => {
                       setInfoDialogId(application.id);
-                      setInfoRequestNote("");
+                      setInfoRequestNote(application.info_request_note ?? "");
                       setInfoRequestError(null);
                     }}
                     className="rounded-full border border-blue-300/40 px-4 py-2 text-[11px] uppercase tracking-[0.25em] text-blue-100 transition hover:border-blue-200/70 hover:text-blue-50"
                   >
-                    Pedir mas informacion
+                    {application.status === "needs_info"
+                      ? "Reenviar solicitud"
+                      : "Pedir mas informacion"}
                   </button>
                 )}
                 {!isHistory && (
@@ -575,7 +583,9 @@ export default function DashboardClient({
             onClick={(event) => event.stopPropagation()}
           >
             <p className="text-xs uppercase tracking-[0.3em] text-white/60">
-              Pedir mas informacion
+              {infoDialogApplication?.status === "needs_info"
+                ? "Reenviar solicitud"
+                : "Pedir mas informacion"}
             </p>
             <textarea
               className="mt-4 min-h-[140px] w-full rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white outline-none transition focus:border-white/40"

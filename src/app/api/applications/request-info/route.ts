@@ -80,10 +80,38 @@ export async function POST(request: Request) {
       .from("applications")
       .update({ status: "needs_info", info_request_note })
       .eq("id", applicationId)
-      .eq("status", "pending")
+      .in("status", ["pending", "needs_info"])
       .select("id, client_name, email, status");
 
     if (error) {
+      const errorCode =
+        "code" in error && typeof error.code === "string" ? error.code : null;
+      const errorMessage =
+        typeof error.message === "string" ? error.message : "";
+      if (errorCode === "42703") {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Falta la columna info_request_note en la tabla applications. Agregala en Supabase.",
+          },
+          { status: 500 }
+        );
+      }
+      if (
+        errorCode === "22P02" ||
+        errorMessage.includes("invalid input value for enum") ||
+        errorMessage.includes("violates check constraint")
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "El estado needs_info no esta permitido en la columna status. Actualiza el enum/constraint en Supabase.",
+          },
+          { status: 500 }
+        );
+      }
       return NextResponse.json(
         {
           ok: false,
@@ -119,13 +147,6 @@ export async function POST(request: Request) {
         );
       }
 
-      if (existingApplication.status === "needs_info") {
-        return NextResponse.json(
-          { ok: false, error: "La solicitud ya esta marcada como falta informacion." },
-          { status: 409 }
-        );
-      }
-
       return NextResponse.json(
         { ok: false, error: "Solicitud ya fue procesada." },
         { status: 409 }
@@ -143,15 +164,27 @@ export async function POST(request: Request) {
     const clientName = updatedRow.client_name?.trim() || "Hola";
     const origin = new URL(request.url).origin;
 
-    await sendEmail(
-      {
-        type: "application_needs_info",
-        client_name: clientName,
-        email: clientEmail,
-        info_request_note,
-      },
-      origin
-    );
+    try {
+      await sendEmail(
+        {
+          type: "application_needs_info",
+          client_name: clientName,
+          email: clientEmail,
+          info_request_note,
+        },
+        origin
+      );
+    } catch (error) {
+      console.error("Request info email failed:", error);
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "No se pudo enviar el correo. Intenta de nuevo o revisa Resend.",
+        },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({ ok: true });
   } catch (error) {
