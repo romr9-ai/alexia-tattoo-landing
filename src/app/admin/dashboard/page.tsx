@@ -17,6 +17,9 @@ type ApplicationRow = {
   availability_note: string | null;
   assigned_size: "small" | "medium" | "large" | null;
   status: "pending" | "approved" | "paid" | "rejected" | null;
+  quoted_price: number | null;
+  quote_notes: string | null;
+  quoted_at: string | null;
 };
 
 type DashboardProps = {
@@ -32,7 +35,7 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   const query = supabase
     .from("applications")
     .select(
-      "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status, email, instagram_handle, phone_country, phone_number, availability_note"
+      "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status, email, instagram_handle, phone_country, phone_number, availability_note, quoted_price, quote_notes, quoted_at"
     )
     .order("created_at", { ascending: false });
   const { data, error } = isHistory
