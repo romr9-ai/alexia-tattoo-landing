@@ -18,6 +18,7 @@ type ApplicationRow = {
   assigned_size: "small" | "medium" | "large" | null;
   status: "pending" | "approved" | "paid" | "rejected" | "needs_info" | null;
   quoted_price: number | null;
+  total_price: number | null;
   quote_notes: string | null;
   quoted_at: string | null;
   info_request_note: string | null;
@@ -35,7 +36,8 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   const supabase = await createSupabaseServerClient();
   const baseSelect =
     "id, client_name, tattoo_concept, body_zone, tattoo_style, chosen_package, reference_images, assigned_size, status, email, instagram_handle, phone_country, phone_number, availability_note";
-  const quoteSelect = `${baseSelect}, quoted_price, quote_notes, quoted_at, info_request_note`;
+  const totalPriceSelect = `${baseSelect}, total_price`;
+  const quoteSelect = `${baseSelect}, quoted_price, total_price, quote_notes, quoted_at, info_request_note`;
   const fetchApplications = async (selectFields: string) => {
     const query = supabase
       .from("applications")
@@ -49,20 +51,44 @@ export default async function AdminDashboardPage(props: DashboardProps) {
   let { data, error } = await fetchApplications(quoteSelect);
   const missingQuoteColumns =
     error?.message &&
-    ["quoted_price", "quote_notes", "quoted_at", "info_request_note"].some((column) =>
-      error?.message?.includes(column)
+    ["quoted_price", "total_price", "quote_notes", "quoted_at", "info_request_note"].some(
+      (column) => error?.message?.includes(column)
     );
   if (missingQuoteColumns) {
-    ({ data, error } = await fetchApplications(baseSelect));
+    ({ data, error } = await fetchApplications(totalPriceSelect));
+    if (error) {
+      ({ data, error } = await fetchApplications(baseSelect));
+    }
   }
 
   const rows = Array.isArray(data) ? data : [];
+  const parseNumber = (value: unknown) => {
+    if (typeof value === "number" && !Number.isNaN(value)) {
+      return value;
+    }
+    if (typeof value === "string" && value.trim() !== "") {
+      const parsed = Number(value);
+      return Number.isNaN(parsed) ? null : parsed;
+    }
+    return null;
+  };
+  if (rows.length > 0) {
+    console.log(
+      "[AdminDashboard] raw quote values",
+      rows.map((row) => ({
+        id: (row as { id?: unknown }).id ?? "unknown",
+        quoted_price: (row as { quoted_price?: unknown }).quoted_price ?? null,
+        total_price: (row as { total_price?: unknown }).total_price ?? null,
+        status: (row as { status?: unknown }).status ?? null,
+      }))
+    );
+  }
   const applications = rows.map((row) => {
     const record = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
     return {
       ...(record as ApplicationRow),
-      quoted_price:
-        typeof record.quoted_price === "number" ? record.quoted_price : null,
+      quoted_price: parseNumber(record.quoted_price),
+      total_price: parseNumber(record.total_price),
       quote_notes: typeof record.quote_notes === "string" ? record.quote_notes : null,
       quoted_at: typeof record.quoted_at === "string" ? record.quoted_at : null,
       info_request_note:

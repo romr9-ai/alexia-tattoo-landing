@@ -118,6 +118,12 @@ export async function POST(request: Request) {
     const { applicationId, size, total_price } = payload.data;
     const quotedAt = new Date().toISOString();
 
+    console.log("[ApproveApplication] payload", {
+      applicationId,
+      total_price,
+      size,
+    });
+
     let { data, error } = await supabaseAdmin
       .from("applications")
       .update({
@@ -190,6 +196,13 @@ export async function POST(request: Request) {
 
       updatedRow = existingApplication;
     }
+
+    console.log("[ApproveApplication] update result", {
+      applicationId,
+      status: updatedRow?.status ?? null,
+      total_price,
+      quoted_at: quotedAt,
+    });
 
     const clientEmail = updatedRow.email?.trim();
     if (!clientEmail) {
