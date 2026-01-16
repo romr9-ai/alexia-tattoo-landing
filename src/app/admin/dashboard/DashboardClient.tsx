@@ -22,6 +22,7 @@ type ApplicationRow = {
   status: "pending" | "approved" | "paid" | "rejected" | "needs_info" | null;
   created_at?: string | null;
   quoted_price: number | null;
+  total_price: number | null;
   quote_notes: string | null;
   quoted_at: string | null;
   info_request_note: string | null;
@@ -75,6 +76,23 @@ const formatQuoteDate = (value?: string | null) => {
   });
 };
 
+const getDisplayQuoteValue = (application: ApplicationRow) => {
+  const quoted =
+    typeof application.quoted_price === "number" &&
+    !Number.isNaN(application.quoted_price)
+      ? application.quoted_price
+      : null;
+  if (quoted !== null) {
+    return quoted;
+  }
+  const total =
+    typeof application.total_price === "number" &&
+    !Number.isNaN(application.total_price)
+      ? application.total_price
+      : null;
+  return total;
+};
+
 export default function DashboardClient({
   applications,
   isHistory,
@@ -123,8 +141,11 @@ export default function DashboardClient({
     infoDialogId === null
       ? null
       : applications.find((application) => application.id === infoDialogId) ?? null;
+  const selectedQuoteValue = selectedApplication
+    ? getDisplayQuoteValue(selectedApplication)
+    : null;
   const selectedQuoteAmount = selectedApplication
-    ? formatQuoteAmount(selectedApplication.quoted_price)
+    ? formatQuoteAmount(selectedQuoteValue)
     : null;
   const selectedQuoteDate = selectedApplication
     ? formatQuoteDate(selectedApplication.quoted_at)
@@ -133,6 +154,22 @@ export default function DashboardClient({
   useEffect(() => {
     setLocalNote("");
   }, [selectedApplication]);
+
+  useEffect(() => {
+    if (applications.length === 0) {
+      return;
+    }
+    console.log(
+      "[AdminDashboard] quote values sent to UI",
+      applications.map((application) => ({
+        id: application.id,
+        quoted_price: application.quoted_price,
+        total_price: application.total_price,
+        status: application.status,
+        display_quote: getDisplayQuoteValue(application),
+      }))
+    );
+  }, [applications]);
 
   const handleReject = (applicationId: string | number, reason?: string) => {
     setRejectError(null);
@@ -234,8 +271,9 @@ export default function DashboardClient({
           const badges: { label: string; className: string }[] = [];
           const bodyZone = application.body_zone?.toLowerCase() ?? "";
           const concept = application.tattoo_concept?.trim() ?? "";
-          const quoteAmount = formatQuoteAmount(application.quoted_price);
-          const hasQuote = typeof application.quoted_price === "number";
+          const displayQuoteValue = getDisplayQuoteValue(application);
+          const quoteAmount = formatQuoteAmount(displayQuoteValue);
+          const hasQuote = typeof displayQuoteValue === "number";
 
           if (application.reference_images?.length) {
             badges.push({
@@ -439,7 +477,7 @@ export default function DashboardClient({
                     }`}
                   >
                     {hasQuote && quoteAmount
-                      ? `Cotizada: ${quoteAmount}`
+                      ? `Cotizacion enviada: ${quoteAmount}`
                       : "Sin cotización"}
                   </span>
                   {application.status === "approved" && (
@@ -704,10 +742,12 @@ export default function DashboardClient({
                 <p className="text-xs uppercase tracking-[0.3em] text-white/60">
                   Cotización
                 </p>
-                {typeof selectedApplication.quoted_price === "number" ? (
+                {typeof selectedQuoteValue === "number" ? (
                   <div className="mt-2 space-y-2">
                     <p className="text-base font-semibold text-white">
-                      {selectedQuoteAmount ?? "Monto no disponible"}
+                      {selectedQuoteAmount
+                        ? `Cotizacion enviada: ${selectedQuoteAmount}`
+                        : "Monto no disponible"}
                     </p>
                     {selectedApplication.quote_notes?.trim() && (
                       <p className="text-sm text-white/80">
