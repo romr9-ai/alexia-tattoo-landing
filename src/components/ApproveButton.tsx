@@ -7,11 +7,13 @@ import AdminSizeSelector from "./AdminSizeSelector";
 type ApproveButtonProps = {
   applicationId: string | number;
   currentSize?: "small" | "medium" | "large" | null;
+  disabled?: boolean;
 };
 
 export default function ApproveButton({
   applicationId,
   currentSize,
+  disabled = false,
 }: ApproveButtonProps) {
   const router = useRouter();
   const [selectedSize, setSelectedSize] = useState<
@@ -96,7 +98,9 @@ export default function ApproveButton({
       <button
         type="button"
         onClick={handleApprove}
-        disabled={!selectedSize || !isPriceSelected || isSubmitting || isApproved}
+        disabled={
+          disabled || !selectedSize || !isPriceSelected || isSubmitting || isApproved
+        }
         className="w-full rounded-full bg-emerald-400/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.25em] text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isApproved ? "Aprobada" : "Aprobar Solicitud"}

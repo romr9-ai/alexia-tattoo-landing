@@ -8,7 +8,7 @@ type ApplicationRow = {
   id: string;
   client_name: string | null;
   email: string | null;
-  status: "pending" | "approved" | "paid" | null;
+  status: "pending" | "approved" | "paid" | "needs_info" | null;
   assigned_size: string | null;
 };
 
@@ -30,6 +30,7 @@ type ReservationRow = {
 
 const statusLabels: Record<string, string> = {
   pending: "Solicitud en revision",
+  needs_info: "Necesitamos mas informacion para continuar con tu cotizacion",
   approved: "Solicitud aprobada. Siguiente paso: pagar anticipo",
   paid: "Anticipo confirmado. Siguiente paso: elegir fecha en el calendario",
 };
@@ -493,6 +494,12 @@ export default function MyTattooClient() {
             {application.status === "pending" && (
               <p className="mt-6 text-sm text-white/70">
                 Tu solicitud esta siendo revisada por Lidia.
+              </p>
+            )}
+            {application.status === "needs_info" && (
+              <p className="mt-6 text-sm text-white/70">
+                Revisamos tu solicitud y necesitamos un poco mas de informacion.
+                Revisa tu correo para ver los detalles.
               </p>
             )}
 
