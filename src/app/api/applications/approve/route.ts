@@ -135,7 +135,7 @@ export async function POST(request: Request) {
       })
       .eq("id", applicationId)
       .eq("status", "pending")
-      .select("id, client_name, email, tattoo_concept");
+      .select("id, status, client_name, email, tattoo_concept");
 
     if (error && "code" in error && error.code === "42703") {
       ({ data, error } = await supabaseAdmin
